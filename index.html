@@ -62,22 +62,24 @@
   #log .row:hover b { color: #fff; }
   #log .row > div { display: flex; justify-content: space-between; border: 0; padding: 0; }
   #log .row p { margin: 4px 0 0; color: #85858c; font-size: 12px; white-space: pre-wrap; }
-  #gear, #fs { position: fixed; top: 18px; right: 18px; width: 40px; height: 40px; display: grid; place-items: center;
+  #gear, #fs, #tg { position: fixed; top: 18px; right: 18px; width: 40px; height: 40px; display: grid; place-items: center;
     background: none; border: 0; color: #8e8e95; cursor: pointer; border-radius: 50%; transition: color .2s, background .2s; }
   #fs { right: auto; left: 18px; }
-  #gear:hover, #fs:hover { color: #bbb; background: #111; }
-  #gear svg, #fs svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  #tg { right: auto; left: 64px; }
+  #gear:hover, #fs:hover, #tg:hover { color: #bbb; background: #111; }
+  #gear svg, #fs svg, #tg svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
   #hint { position: fixed; bottom: 18px; width: 100%; text-align: center; font-size: 11px; letter-spacing: .12em; color: #85858c; }
 
-  #panel { position: fixed; top: 0; right: 0; width: 320px; max-width: 100%; height: 100%;
+  #panel, #tpanel { position: fixed; top: 0; right: 0; width: 320px; max-width: 100%; height: 100%;
     background: rgba(12,12,14,.88); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
     border-left: 1px solid var(--line); padding: 28px 24px; transform: translateX(100%);
     transition: transform .35s cubic-bezier(.2,.8,.2,1); overflow-y: auto; z-index: 5; }
-  #panel.open { transform: none; }
-  #panel header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-  #panel header span { font-size: 15px; font-weight: 500; }
-  #close { background: none; border: 0; color: var(--dim); font-size: 22px; cursor: pointer; line-height: 1; }
-  #close:hover { color: #fff; }
+  #tpanel { right: auto; left: 0; width: 400px; border-left: 0; border-right: 1px solid var(--line); transform: translateX(-100%); }
+  #panel.open, #tpanel.open { transform: none; }
+  #panel header, #tpanel header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  #panel header span, #tpanel header span { font-size: 15px; font-weight: 500; }
+  #close, #tclose { background: none; border: 0; color: var(--dim); font-size: 22px; cursor: pointer; line-height: 1; }
+  #close:hover, #tclose:hover { color: #fff; }
   h2 { font-size: 10px; letter-spacing: .25em; text-transform: uppercase; color: var(--dim); margin: 28px 0 10px; font-weight: 500; }
 
   [hidden] { display: none !important; }
@@ -129,7 +131,79 @@
   #yt iframe { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
     width: max(100vw, 177.78vh); height: max(100vh, 56.25vw); border: 0; }
   main { z-index: 1; }
-  #gear, #fs, #hint, #actions { z-index: 1; }
+  #gear, #fs, #tg, #tagpill, #hint, #actions { z-index: 1; }
+
+  /* groups and to-do lists */
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--c, #444); flex: none; }
+  .due { font-size: 11px; color: var(--dim); white-space: nowrap; }
+  .due.over { color: #ff6b6b; } .due.soon { color: #f5b74f; }
+  #tg.alert::after { content: ""; position: absolute; top: 8px; right: 8px; width: 7px; height: 7px; border-radius: 50%; background: #ff6b6b; }
+  #tagpill { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; max-width: 40vw;
+    background: none; border: 1px solid var(--line); color: #a0a0a7; padding: 6px 14px; border-radius: 999px; cursor: pointer;
+    font: inherit; font-size: 12px; letter-spacing: .08em; }
+  #tagpill:hover { color: #fff; border-color: #38383e; }
+  #tagpill span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #tagpill.none .dot { background: none; border: 1px solid #444; }
+  #newTag { margin: 4px 0 12px; }
+  #tagsEmpty { font-size: 12px; color: var(--dim); line-height: 1.5; }
+  .tag { border: 1px solid #1c1c20; border-radius: 12px; margin: 8px 0; }
+  .tag.cur { border-color: var(--c); }
+  .tag .th { display: flex; align-items: center; gap: 8px; padding: 8px 10px; }
+  .tag .th .dot { width: 12px; height: 12px; cursor: pointer; }
+  .tag.cur .th .dot { box-shadow: 0 0 0 2px #0c0c0e, 0 0 0 3.5px var(--c); }
+  .tag input.nm { flex: 1; min-width: 0; width: auto; margin: 0; padding: 4px 0; background: none; border: 0; border-radius: 0; color: #fff; font-size: 14px; }
+  .tag .cnt { font-size: 11px; color: var(--dim); font-variant-numeric: tabular-nums; }
+  .tag .tb { padding: 0 10px 10px; }
+  .tag .meta { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--dim); margin-bottom: 8px; }
+  .tag .meta input[type=color] { padding: 0; border: 0; background: none; cursor: pointer; border-radius: 50%; }
+  .ib { background: none; border: 0; color: #55555c; cursor: pointer; font: inherit; font-size: 13px; padding: 2px 5px; line-height: 1; }
+  .ib:hover { color: #fff; } .ib.arm { color: #ff6b6b; font-size: 11px; }
+  .dc { position: relative; display: inline-flex; align-items: center; flex: none; }
+  .dcb { display: inline-flex; align-items: center; background: none; border: 1px solid #1c1c20; color: #a0a0a7; cursor: pointer;
+    font: inherit; font-size: 11px; padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
+  .dcb:hover { color: #fff; border-color: #38383e; }
+  .dcb.empty { border-color: transparent; color: #55555c; padding: 3px 5px; }
+  .dcb.empty svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .dcb.over { color: #ff6b6b; border-color: #5a2a2a; } .dcb.soon { color: #f5b74f; border-color: #5a4a22; }
+  .dci { position: absolute; left: 0; bottom: 0; width: 100%; height: 1px; opacity: 0; pointer-events: none; border: 0; padding: 0; color-scheme: dark; }
+  .prog { height: 2px; margin: 0 10px 8px; background: #17171a; border-radius: 2px; overflow: hidden; }
+  .prog i { display: block; height: 100%; background: var(--c); transition: width .3s; }
+  .sw { display: flex; align-items: center; gap: 6px; }
+  .sw button { width: 16px; height: 16px; border-radius: 50%; border: 0; padding: 0; cursor: pointer; background: var(--s); opacity: .55; transition: opacity .15s, transform .15s; }
+  .sw button:hover { opacity: 1; transform: scale(1.15); }
+  .sw button.on { opacity: 1; box-shadow: 0 0 0 2px #0c0c0e, 0 0 0 3.5px var(--s); }
+  .sw input[type=color] { width: 18px; height: 18px; }
+  .sw input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }
+  .sw input[type=color]::-webkit-color-swatch { border: 0; border-radius: 50%; }
+  .tag .meta { flex-direction: column; align-items: stretch; gap: 8px; }
+  .tag .meta > div { display: flex; align-items: center; justify-content: space-between; }
+  .todo:hover { background: rgba(255,255,255,.025); border-radius: 8px; }
+  .nodo { font-size: 12px; color: #55555c; padding: 2px 0 6px; }
+  .todo, .addt { display: flex; align-items: center; gap: 6px; padding: 3px 0; }
+  .todo input.tx, .addt input.nt { flex: 1; min-width: 0; width: auto; margin: 0; padding: 4px 6px; background: none; border: 1px solid transparent; border-radius: 6px; color: #ddd; font-size: 13px; }
+  .addt input.nt { border-color: #1c1c20; background: #0f0f12; padding: 7px 10px; border-radius: 8px; }
+  .todo input.tx:focus { border-color: #2a2a2f; }
+  .todo.done input.tx { text-decoration: line-through; color: #55555c; }
+  .todo .mv { opacity: 0; font-size: 9px; padding: 2px 2px; } .todo:hover .mv { opacity: 1; }
+  .clrdone { margin-top: 6px; background: none; border: 0; color: var(--dim); cursor: pointer; font: inherit; font-size: 11px; padding: 0; }
+  .clrdone:hover { color: #fff; }
+  #pick { margin: 0 0 12px; }
+  #pickHead { font-size: 11px; letter-spacing: .15em; text-transform: uppercase; color: var(--dim); margin-bottom: 6px; }
+  #pickList { max-height: 120px; overflow-y: auto; border: 1px solid var(--line); border-radius: 10px; padding: 4px 10px 6px; }
+  #pickList .ph { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: #a0a0a7; }
+  #pickList .ph .due { margin-left: auto; text-transform: none; letter-spacing: 0; }
+  #pickList .pi { display: flex; align-items: center; gap: 8px; padding: 4px 0; font-size: 13px; color: #ddd; cursor: pointer; }
+  #pickList .pi.ro { cursor: default; color: #a0a0a7; }
+  #pickList .pi .due { margin-left: auto; }
+  /* round checkboxes in the tag's color, like the app's dots */
+  .todo input[type=checkbox], #pickList .pi input { -webkit-appearance: none; appearance: none; position: relative; flex: none;
+    width: 16px; height: 16px; margin: 0; padding: 0; border: 1px solid #444; border-radius: 50%; background: none; cursor: pointer;
+    transition: border-color .2s, background .2s, box-shadow .2s; }
+  .todo input[type=checkbox]:hover, #pickList .pi input:hover { border-color: var(--c, #aaa); }
+  .todo input[type=checkbox]:focus-visible, #pickList .pi input:focus-visible { outline: none; box-shadow: 0 0 0 2px #0c0c0e, 0 0 0 3.5px #38383e; }
+  .todo input[type=checkbox]:checked, #pickList .pi input:checked { background: var(--c, #f5f5f5); border-color: var(--c, #f5f5f5); }
+  .todo input[type=checkbox]:checked::after, #pickList .pi input:checked::after { content: ""; position: absolute; left: 4.5px; top: 1.5px;
+    width: 4px; height: 8px; border: solid #000; border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); }
 </style>
 </head>
 <body class="paused">
@@ -152,6 +226,10 @@
 <button id="gear" class="chrome" aria-label="Settings">
   <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
 </button>
+<button id="tg" class="chrome" aria-label="Groups and to-do lists" title="Groups and to-do lists">
+  <svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/></svg>
+</button>
+<button id="tagpill" class="chrome" aria-label="Current group"><i class="dot"></i><span id="tagpillName"></span></button>
 <button id="fs" class="chrome" aria-label="Full screen">
   <svg viewBox="0 0 24 24"><path id="fsIcon" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
 </button>
@@ -164,6 +242,7 @@
   <div>
     <h3>What did you do?</h3>
     <p id="noteInfo"></p>
+    <div id="pick" hidden><div id="pickHead"></div><div id="pickList"></div></div>
     <div id="noteView"></div>
     <textarea id="note" placeholder="A short summary of this session…"></textarea>
     <div class="btns" id="noteBtns">
@@ -176,6 +255,13 @@
     </div>
   </div>
 </div>
+
+<aside id="tpanel">
+  <header><span>Groups</span><button id="tclose" aria-label="Close">×</button></header>
+  <input type="text" id="newTag" placeholder="New group… (Enter to add)">
+  <div id="tags"></div>
+  <p id="tagsEmpty" hidden>Create groups for your general tasks, give each one a color and a to-do list. Pick one to track the session with it, and tick off tasks when a pomodoro ends.</p>
+</aside>
 
 <aside id="panel">
   <header><span>Settings</span><button id="close" aria-label="Close">×</button></header>
@@ -217,7 +303,7 @@ $("bar").style.strokeDasharray = C;
 // ---------- persistence ----------
 // In the desktop app the data lives in files in the user data folder (sessions in sesiones.csv, the rest in
 // ajustes.json), so it survives restarts, updates and rebuilds. In a plain browser it falls back to localStorage.
-const DATA_VERSION = 1, KEYS = ["pomo", "pomo-log", "pomo-sessions", "pomo-active"];
+const DATA_VERSION = 1, KEYS = ["pomo", "pomo-log", "pomo-sessions", "pomo-active", "pomo-tags", "pomo-tag"];
 const DB = (() => {
   const bridge = window.pomoBridge;
   let d = bridge ? bridge.loadData() : null;
@@ -282,17 +368,187 @@ function drawHistory() {
   sessions.slice(-50).reverse().forEach(r => {
     const d = document.createElement("div"), when = new Date(r.t0);
     d.className = "row"; d.title = "Click to edit the note";
-    d.innerHTML = "<div><span></span><b></b></div><p></p>";
+    d.innerHTML = "<div><span></span><b></b></div><p></p><p class='dn'></p>";
     d.querySelector("span").textContent = when.toLocaleDateString([], { day: "numeric", month: "short" }) + " " +
-      when.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) + ` · ${r.n} pomodoro${r.n === 1 ? "" : "s"}`;
+      when.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) + ` · ${r.n} pomodoro${r.n === 1 ? "" : "s"}` + (r.tag ? ` · ${r.tag}` : "");
     d.querySelector("b").textContent = mins(r.s) + " min";
     d.querySelector("p").textContent = r.note || "";
     d.querySelector("p").hidden = !r.note;
+    const dn = d.querySelector(".dn"); dn.textContent = (r.done || []).map(x => "✓ " + x).join("\n"); dn.hidden = !(r.done || []).length;
     d.onclick = () => askNote(r, false, "view");
     $("log").appendChild(d);
   });
 }
 $("clear").onclick = () => { sessions = []; saveSessions(); drawHistory(); };
+
+// ---------- groups & to-do lists ----------
+// tags: [{ id, name, color, due, todos: [{ id, text, due, done, doneAt }] }]; due is "YYYY-MM-DD" or ""
+const PALETTE = ["#ff6b6b", "#f5b74f", "#5fd9a0", "#4fc3f7", "#9b8cff", "#ff8fd1", "#c3d36b", "#ff9a62"];
+let tags = DB.get("pomo-tags", []);
+let currentTag = DB.get("pomo-tag", "");
+if (!tags.some(t => t.id === currentTag)) currentTag = "";
+const saveTags = () => DB.set("pomo-tags", tags);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const tagById = id => tags.find(t => t.id === id);
+const tagName = id => (tagById(id) || {}).name || "";
+const expanded = new Set();   // groups unfolded in the panel
+function el(name, cls, text) { const e = document.createElement(name); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function inp(type, value, cls) { const i = el("input", cls); i.type = type; i.value = value || ""; return i; }
+
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const dueDays = due => Math.round((new Date(due + "T00:00") - new Date(ymd(new Date()) + "T00:00")) / 864e5);
+const dueState = due => !due ? "" : dueDays(due) < 0 ? "over" : dueDays(due) <= 2 ? "soon" : "";
+function dueText(due) {
+  const n = dueDays(due);
+  if (n === 0) return "today";
+  if (n === 1) return "tomorrow";
+  if (n < 0) return `${-n}d overdue`;
+  return new Date(due + "T00:00").toLocaleDateString([], { day: "numeric", month: "short" });
+}
+const dueBadge = due => el("span", "due " + dueState(due), dueText(due));
+// red dot on the groups button when something pending is overdue
+function refreshAlert() {
+  $("tg").classList.toggle("alert", tags.some(t => (t.due && dueState(t.due) === "over") ||
+    t.todos.some(x => !x.done && x.due && dueState(x.due) === "over")));
+}
+setInterval(refreshAlert, 60000);
+
+const CAL = '<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>';
+// deadline control: a calendar icon when empty, a colored chip (with ×) once set
+function dateChip(value, set, title, muted) {
+  const w = el("span", "dc"), i = inp("date", value), b = el("button", "dcb " + (!value ? "empty" : muted ? "" : dueState(value)));
+  i.className = "dci"; i.tabIndex = -1;
+  if (value) b.textContent = dueText(value); else b.innerHTML = CAL;
+  b.title = title;
+  b.onclick = () => { try { i.showPicker(); } catch { i.focus(); } };
+  i.onchange = () => set(i.value);
+  w.append(b, i);
+  if (value) { const x = el("button", "ib", "×"); x.title = "Remove deadline"; x.onclick = () => set(""); w.append(x); }
+  return w;
+}
+function confirmClick(btn, fn) {   // two clicks to delete
+  const label = btn.textContent;
+  btn.onclick = () => {
+    if (btn.classList.contains("arm")) return fn();
+    btn.classList.add("arm"); btn.textContent = "sure?";
+    setTimeout(() => { btn.classList.remove("arm"); btn.textContent = label; }, 2500);
+  };
+}
+function selectTag(id) {
+  currentTag = id; DB.set("pomo-tag", id);
+  if (session) { session.g = id; snapshot(); }
+  drawTags(); drawPill();
+}
+function removeTag(id) {
+  tags = tags.filter(t => t.id !== id); expanded.delete(id);
+  if (id === currentTag) selectTag(""); else { saveTags(); drawTags(); }
+  refreshAlert();
+}
+function addTag(name) {
+  name = name.trim();
+  if (!name) return;
+  const t = { id: uid(), name, color: PALETTE[tags.length % PALETTE.length], due: "", todos: [] };
+  tags.push(t); expanded.add(t.id); saveTags(); drawTags();
+}
+function moveTodo(t, i, d) {
+  const j = i + d;
+  if (j < 0 || j >= t.todos.length) return;
+  [t.todos[i], t.todos[j]] = [t.todos[j], t.todos[i]];
+  saveTags(); drawTags();
+}
+function todoRow(t, x, i) {
+  const row = el("div", "todo" + (x.done ? " done" : ""));
+  const cb = inp("checkbox"); cb.checked = !!x.done;
+  cb.onchange = () => { x.done = cb.checked; x.doneAt = x.done ? Date.now() : undefined; saveTags(); drawTags(); };
+  const tx = inp("text", x.text, "tx");
+  tx.oninput = () => { x.text = tx.value; saveTags(); };
+  tx.onkeydown = e => { if (e.key === "Enter") tx.blur(); };
+  tx.onchange = () => { if (!tx.value.trim()) { t.todos.splice(i, 1); saveTags(); drawTags(); } };
+  const dt = dateChip(x.due, v => { x.due = v; saveTags(); drawTags(); refreshAlert(); }, "Set a deadline", x.done);
+  const up = el("button", "ib mv", "▲"), dn = el("button", "ib mv", "▼"), rm = el("button", "ib", "×");
+  up.onclick = () => moveTodo(t, i, -1); dn.onclick = () => moveTodo(t, i, 1);
+  rm.title = "Delete task"; rm.onclick = () => { t.todos.splice(i, 1); saveTags(); drawTags(); refreshAlert(); };
+  row.append(cb, tx, dt, up, dn, rm);
+  return row;
+}
+function tagBody(t, card) {
+  const body = el("div", "tb"), meta = el("div", "meta");
+  const recolor = c => { t.color = c; card.style.setProperty("--c", c); saveTags(); drawPill(); };
+  const sw = el("div", "sw");
+  PALETTE.forEach(c => {
+    const b = el("button", t.color === c ? "on" : ""); b.style.setProperty("--s", c); b.title = c;
+    b.onclick = () => { recolor(c); drawTags(); };
+    sw.append(b);
+  });
+  const col = inp("color", t.color); col.title = "Custom color"; col.oninput = () => recolor(col.value); col.onchange = drawTags;
+  sw.append(col);
+  const r1 = el("div"), r2 = el("div");
+  r1.append(el("span", "", "Color"), sw);
+  r2.append(el("span", "", "Deadline"), dateChip(t.due, v => { t.due = v; saveTags(); drawTags(); refreshAlert(); }, "Set a group deadline"));
+  meta.append(r1, r2);
+  body.append(meta);
+  if (!t.todos.length) body.append(el("div", "nodo", "No tasks yet"));
+  t.todos.forEach((x, i) => body.append(todoRow(t, x, i)));
+  const add = el("div", "addt"), txt = inp("text", "", "nt"), slot = el("span");
+  let nd = "";
+  const paint = () => slot.replaceChildren(dateChip(nd, v => { nd = v; paint(); }, "Deadline (optional)"));
+  paint();
+  txt.placeholder = "Add a task…"; txt.dataset.add = t.id;
+  const go = () => {
+    const s = txt.value.trim();
+    if (!s) return;
+    t.todos.push({ id: uid(), text: s, due: nd, done: false });
+    saveTags(); drawTags(); refreshAlert();
+    const n = $("tags").querySelector(`[data-add="${t.id}"]`); if (n) n.focus();
+  };
+  txt.onkeydown = e => { if (e.key === "Enter") go(); };
+  const plus = el("button", "ib", "+"); plus.onclick = go;
+  add.append(txt, slot, plus);
+  body.append(add);
+  if (t.todos.some(x => x.done)) {
+    const clr = el("button", "clrdone", "Clear completed");
+    clr.onclick = () => { t.todos = t.todos.filter(x => !x.done); saveTags(); drawTags(); };
+    body.append(clr);
+  }
+  return body;
+}
+function drawTags() {
+  const box = $("tags"); box.innerHTML = "";
+  $("tagsEmpty").hidden = tags.length > 0;
+  tags.forEach(t => {
+    const open = expanded.has(t.id);
+    const card = el("div", "tag" + (t.id === currentTag ? " cur" : "")), head = el("div", "th");
+    card.style.setProperty("--c", t.color);
+    const dot = el("i", "dot");
+    dot.title = t.id === currentTag ? "Tracking this session (click to unselect)" : "Track this session with this group";
+    dot.onclick = () => selectTag(t.id === currentTag ? "" : t.id);
+    const nm = inp("text", t.name, "nm"); nm.placeholder = "Group name";
+    nm.oninput = () => { t.name = nm.value; saveTags(); drawPill(); };
+    nm.onkeydown = e => { if (e.key === "Enter") nm.blur(); };
+    nm.onchange = () => { if (!nm.value.trim()) { nm.value = t.name = "Untitled"; saveTags(); drawPill(); } };
+    const nDone = t.todos.filter(x => x.done).length;
+    const tog = el("button", "ib", open ? "▾" : "▸"), rm = el("button", "ib", "×");
+    tog.onclick = () => { open ? expanded.delete(t.id) : expanded.add(t.id); drawTags(); };
+    rm.title = "Delete group"; confirmClick(rm, () => removeTag(t.id));
+    head.append(dot, nm);
+    if (t.due) head.append(dueBadge(t.due));
+    head.append(el("span", "cnt", t.todos.length ? `${nDone}/${t.todos.length}` : ""), tog, rm);
+    card.append(head);
+    if (t.todos.length) { const pr = el("div", "prog"), bar = el("i"); bar.style.width = (100 * nDone / t.todos.length) + "%"; pr.append(bar); card.append(pr); }
+    if (open) card.append(tagBody(t, card));
+    box.append(card);
+  });
+  refreshAlert();
+}
+function drawPill() {
+  const t = tagById(currentTag);
+  $("tagpill").style.setProperty("--c", t ? t.color : "#444");
+  $("tagpill").classList.toggle("none", !t);
+  $("tagpillName").textContent = t ? t.name : "No group";
+}
+$("newTag").onkeydown = e => { if (e.key === "Enter") { addTag($("newTag").value); $("newTag").value = ""; } };
+$("tg").onclick = $("tagpill").onclick = () => $("tpanel").classList.toggle("open");
+$("tclose").onclick = () => $("tpanel").classList.remove("open");
 
 // ---------- sessions ----------
 // A session runs from the first start until it is finished, reset or the rounds run out.
@@ -301,13 +557,13 @@ function endSession(min) {
   const s = session; session = null;
   snapshot();
   if (!s || s.s <= 0) return null;
-  const r = { t0: s.t0, t1: Date.now(), s: s.s, n: s.n, note: "" };
+  const r = { t0: s.t0, t1: Date.now(), s: s.s, n: s.n, note: "", tag: tagName(s.g), done: [] };
   sessions.push(r); saveSessions(); drawHistory();
   return r;
 }
 // Snapshot of the session in progress, so closing the app mid-session doesn't lose it.
 function snapshot(sync) {
-  DB.set("pomo-active", session ? { t0: session.t0, s: session.s, n: session.n, f: Math.round(focusAcc) } : null);
+  DB.set("pomo-active", session ? { t0: session.t0, s: session.s, n: session.n, g: session.g, f: Math.round(focusAcc) } : null);
   if (sync) DB.flush(true);
 }
 setInterval(() => { if (session && running) snapshot(); }, 5000);
@@ -318,7 +574,7 @@ function recoverSession() {
   const a = DB.get("pomo-active", null);
   if (!a) return;
   focusAcc = a.f || 0;
-  session = { t0: a.t0, s: a.s || 0, n: a.n || 0 };
+  session = { t0: a.t0, s: a.s || 0, n: a.n || 0, g: a.g || "" };
   endSession(1);
   DB.set("pomo-active", null);
 }
@@ -352,8 +608,50 @@ function showNoteUi(mode) {
   if (view) { const n = noteFor.note || ""; $("noteView").textContent = n || "No note"; $("noteView").classList.toggle("empty", !n); }
   if (!view) $("note").focus();
 }
+// checklist of every pending task (new sessions) or the tasks that session completed (history)
+let ticked = new Set();
+function drawPick(r, fresh) {
+  const list = $("pickList"); list.innerHTML = "";
+  if (fresh) {
+    $("pickHead").textContent = "Tick off what you got done";
+    [...tags].sort((a, b) => (b.id === currentTag) - (a.id === currentTag)).forEach(t => {
+      const items = t.todos.filter(x => !x.done);
+      if (!items.length) return;
+      const h = el("div", "ph"), d = el("i", "dot"); d.style.setProperty("--c", t.color);
+      h.append(d, el("span", "", t.name));
+      if (t.due) h.append(dueBadge(t.due));
+      list.append(h);
+      items.forEach(x => {
+        const lab = el("label", "pi"), cb = inp("checkbox");
+        lab.style.setProperty("--c", t.color);
+        cb.checked = ticked.has(x.id);
+        cb.onchange = () => cb.checked ? ticked.add(x.id) : ticked.delete(x.id);
+        lab.append(cb, el("span", "", x.text));
+        if (x.due) lab.append(dueBadge(x.due));
+        list.append(lab);
+      });
+    });
+  } else {
+    $("pickHead").textContent = "Completed";
+    (r.done || []).forEach(x => list.append(el("div", "pi ro", "✓ " + x)));
+  }
+  $("pick").hidden = !list.children.length;
+}
+// mark the ticked tasks as done and record them on the session; true if anything changed
+function applyTicks(r) {
+  const done = [];
+  tags.forEach(t => t.todos.forEach(x => {
+    if (ticked.has(x.id) && !x.done) { x.done = true; x.doneAt = Date.now(); done.push(`${t.name} › ${x.text}`); }
+  }));
+  ticked.clear();
+  if (!done.length) return false;
+  if (r) r.done = (r.done || []).concat(done);
+  saveTags(); drawTags();
+  return true;
+}
 function askNote(r, finish, mode) {
   noteFor = r;
+  ticked = new Set(); drawPick(r, !mode);
   $("noteInfo").textContent = `${mins(r.s)} min · ${r.n} pomodoro${r.n === 1 ? "" : "s"}`;
   $("note").value = r.note || "";
   $("modal").hidden = false;
@@ -365,13 +663,17 @@ function closeNote(action) {
   $("modal").hidden = true; viewMode = null;
   if (finishing) {
     finishing = false; noteFor = null;
-    if (action === "cancel") { if (wasRunning) start(); return; }
+    if (action === "cancel") { ticked.clear(); if (wasRunning) start(); return; }
     const r = endSession(1);
     reset();
-    if (r && action === "save") { r.note = note; saveSessions(); drawHistory(); }
+    if (r && action === "save") r.note = note;
+    const changed = applyTicks(r);
+    if (r && (action === "save" || changed)) { saveSessions(); drawHistory(); }
     return;
   }
-  if (action === "save" && noteFor) { noteFor.note = note; saveSessions(); drawHistory(); }
+  if (action === "save" && noteFor) noteFor.note = note;
+  const changed = applyTicks(noteFor);
+  if (noteFor && (action === "save" || changed)) { saveSessions(); drawHistory(); }
   noteFor = null;
 }
 // Esc / click outside the card
@@ -419,7 +721,7 @@ function render() {
 
 function start() {
   if (running) return;
-  if (!session) session = { t0: Date.now(), s: 0, n: 0 };
+  if (!session) session = { t0: Date.now(), s: 0, n: 0, g: currentTag };
   snapshot();
   running = true; last = performance.now();
   tick = setInterval(step, 250);
@@ -466,7 +768,7 @@ document.addEventListener("keydown", e => {
   if (e.code === "Space") { e.preventDefault(); $("dial").click(); }
   if (e.key === "s" || e.key === "S") skipBreak();
   if (e.key === "f" || e.key === "F") finishSession();
-  if (e.key === "Escape") $("panel").classList.remove("open");
+  if (e.key === "Escape") { $("panel").classList.remove("open"); $("tpanel").classList.remove("open"); }
 });
 const onSetting = () => { save(); if (!running) reset(); else render(); };
 for (const k of ["work", "rest", "loops"]) $(k).onchange = onSetting;
@@ -478,7 +780,7 @@ document.querySelectorAll(".stepper button").forEach(b => b.onclick = () => {
 // hide chrome while running and the mouse is still
 let idleT;
 const wake = () => { document.body.classList.remove("idle"); clearTimeout(idleT);
-  idleT = setTimeout(() => { if (!$("panel").classList.contains("open")) document.body.classList.add("idle"); }, 3000); };
+  idleT = setTimeout(() => { if (!$("panel").classList.contains("open") && !$("tpanel").classList.contains("open")) document.body.classList.add("idle"); }, 3000); };
 ["mousemove", "mousedown", "keydown", "touchstart"].forEach(e => addEventListener(e, wake));
 wake();
 
@@ -582,10 +884,13 @@ document.addEventListener("fullscreenchange", () =>
 $("gear").onclick = () => $("panel").classList.toggle("open");
 document.addEventListener("pointerdown", e => {
   if (!e.target.closest("#panel, #gear")) $("panel").classList.remove("open");
+  if (!e.target.closest("#tpanel, #tg, #tagpill")) $("tpanel").classList.remove("open");
 });
 $("close").onclick = () => $("panel").classList.remove("open");
 
 recoverSession();
+drawTags();
+drawPill();
 drawVids();
 drawHistory();
 applyBg();

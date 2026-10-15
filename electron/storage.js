@@ -1,15 +1,15 @@
 // Persistence: sessions live in sesiones.csv (opens in Excel / Numbers), everything else
-// (settings, saved videos, the session in progress) in ajustes.json.
+// (settings, saved videos, groups and their to-do lists, the session in progress) in ajustes.json.
 const fs = require("fs");
 const path = require("path");
 
-const HEADER = ["inicio", "fin", "segundos", "pomodoros", "nota"];
+const HEADER = ["inicio", "fin", "segundos", "pomodoros", "nota", "grupo", "completadas"];
 const BOM = "﻿";
 
 const field = v => { const s = String(v ?? ""); return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
 function toCsv(sessions) {
   const rows = sessions.map(r =>
-    [new Date(r.t0).toISOString(), new Date(r.t1).toISOString(), r.s, r.n, r.note || ""].map(field).join(","));
+    [new Date(r.t0).toISOString(), new Date(r.t1).toISOString(), r.s, r.n, r.note || "", r.tag || "", (r.done || []).join("\n")].map(field).join(","));
   return BOM + [HEADER.join(","), ...rows].join("\n") + "\n";
 }
 
@@ -38,6 +38,7 @@ function parseCsv(text) {
 function fromCsv(text) {
   return parseCsv(text).slice(1).map(r => ({
     t0: Date.parse(r[0]), t1: Date.parse(r[1]), s: +r[2] || 0, n: +r[3] || 0, note: r[4] || "",
+    tag: r[5] || "", done: r[6] ? r[6].split("\n").filter(Boolean) : [],
   })).filter(r => !isNaN(r.t0) && !isNaN(r.t1));
 }
 
