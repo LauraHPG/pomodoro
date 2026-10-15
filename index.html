@@ -52,7 +52,10 @@
   #modal .btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
   #modal button { background: none; border: 1px solid var(--line); color: #cfcfd4; padding: 8px 16px; border-radius: 10px; cursor: pointer; font: inherit; font-size: 13px; }
   #modal button:hover { color: #fff; border-color: #38383e; }
-  #modal #noteSave { background: #f5f5f5; color: #000; border-color: #f5f5f5; }
+  #noteView { min-height: 60px; white-space: pre-wrap; font-size: 14px; color: #ddd; line-height: 1.45; }
+  #noteView.empty { color: var(--dim); }
+  #modal #noteAsk p { margin: 14px 0 0; color: #cfcfd4; font-size: 13px; }
+  #modal #noteSave, #modal #noteEdit, #modal #askSave { background: #f5f5f5; color: #000; border-color: #f5f5f5; }
   #log .row { cursor: pointer; display: block; }
   #log .row:hover b { color: #fff; }
   #log .row > div { display: flex; justify-content: space-between; border: 0; padding: 0; }
@@ -159,8 +162,16 @@
   <div>
     <h3>What did you do?</h3>
     <p id="noteInfo"></p>
+    <div id="noteView"></div>
     <textarea id="note" placeholder="A short summary of this session…"></textarea>
-    <div class="btns"><button id="noteCancel" hidden>Cancel</button><button id="noteSkip">No note</button><button id="noteSave">Save</button></div>
+    <div class="btns" id="noteBtns">
+      <button id="noteCancel" hidden>Cancel</button><button id="noteSkip">No note</button><button id="noteClose" hidden>Close</button>
+      <button id="noteEdit" hidden>Edit</button><button id="noteSave">Save</button>
+    </div>
+    <div id="noteAsk" hidden>
+      <p>Save your changes to the note?</p>
+      <div class="btns"><button id="askKeep">Keep editing</button><button id="askDiscard">Discard</button><button id="askSave">Save</button></div>
+    </div>
   </div>
 </div>
 
@@ -202,11 +213,40 @@ const R = 46, C = 2 * Math.PI * R;
 $("bar").style.strokeDasharray = C;
 
 // ---------- persistence ----------
-let store = {};
-try { store = JSON.parse(localStorage.getItem("pomo") || "{}"); } catch {}
-const save = () => { try { localStorage.setItem("pomo", JSON.stringify({
+// In the desktop app the data lives in files in the user data folder (sessions in sesiones.csv, the rest in
+// ajustes.json), so it survives restarts, updates and rebuilds. In a plain browser it falls back to localStorage.
+const DATA_VERSION = 1, KEYS = ["pomo", "pomo-log", "pomo-sessions", "pomo-active"];
+const DB = (() => {
+  const bridge = window.pomoBridge;
+  let d = bridge ? bridge.loadData() : null;
+  const fresh = !d || typeof d !== "object";
+  if (fresh) {   // first run: pick up whatever the old localStorage version saved
+    d = {};
+    for (const k of KEYS) try { const v = localStorage.getItem(k); if (v != null) d[k] = JSON.parse(v); } catch {}
+  }
+  // the old per-focus log becomes one session each (the history is now session based)
+  if (Array.isArray(d["pomo-log"])) {
+    const old = d["pomo-log"].map(h => ({ t0: h.t - h.s * 1000, t1: h.t, s: h.s, n: h.done ? 1 : 0, note: "" }));
+    d["pomo-sessions"] = [...(d["pomo-sessions"] || []), ...old].sort((a, b) => a.t0 - b.t0);
+    delete d["pomo-log"];
+  }
+  // future format changes: migrate old files here, based on d.version
+  d.version = DATA_VERSION;
+  const flush = sync => { if (bridge) bridge.saveData(d, sync); };
+  if (bridge) flush();
+  return {
+    get: (k, def) => d[k] == null ? def : d[k],
+    set(k, v) {
+      d[k] = v;
+      if (bridge) flush(); else try { localStorage.setItem(k, JSON.stringify(v)); } catch {}
+    },
+    flush,
+  };
+})();
+let store = DB.get("pomo", {});
+const save = () => { DB.set("pomo", {
   work: +$("work").value, rest: +$("rest").value, loops: +$("loops").value,
-  video: videoId, videos, vol: +$("vol").value, bgOn: $("bgOn").checked, bgOp: +$("bgOp").value, ovOp: +$("ovOp").value, ovOn: $("ovOn").checked, ovHide: $("ovHide").checked, musicBreak: $("musicBreak").checked })); } catch {} };
+  video: videoId, videos, vol: +$("vol").value, bgOn: $("bgOn").checked, bgOp: +$("bgOp").value, ovOp: +$("ovOp").value, ovOn: $("ovOn").checked, ovHide: $("ovHide").checked, musicBreak: $("musicBreak").checked }); };
 const DEFAULT_VIDEO = { id: "Ie5GGRkjSXE", name: "Default video", start: 3076 };
 let videos = Array.isArray(store.videos) && store.videos.length ? store.videos : [DEFAULT_VIDEO];
 let videoId = store.video === "" ? "" : (videos.some(v => v.id === store.video) ? store.video : videos[0].id);
@@ -220,28 +260,22 @@ if (store.ovOn != null) $("ovOn").checked = store.ovOn;
 if (store.ovHide != null) $("ovHide").checked = store.ovHide;
 
 // ---------- focus history ----------
-let history = [];
-try { history = JSON.parse(localStorage.getItem("pomo-log") || "[]"); } catch {}
-let sessions = [];
-try { sessions = JSON.parse(localStorage.getItem("pomo-sessions") || "[]"); } catch {}
-const saveSessions = () => { try { localStorage.setItem("pomo-sessions", JSON.stringify(sessions)); } catch {} };
+let sessions = DB.get("pomo-sessions", []);
+const saveSessions = () => DB.set("pomo-sessions", sessions);
 let session = null;   // { t0, s, n } while a session is in progress
 let focusAcc = 0;
 function logFocus(done, min = 60) {
   if (done ? focusAcc > 0 : focusAcc >= min) {
-    history.push({ t: Date.now(), s: Math.round(focusAcc), done });
     if (session) { session.s += Math.round(focusAcc); if (done) session.n++; }
-    try { localStorage.setItem("pomo-log", JSON.stringify(history)); } catch {}
-    drawHistory();
   }
   focusAcc = 0;
 }
 const mins = sec => Math.round(sec / 60);
 function drawHistory() {
   const day = new Date().toDateString();
-  const today = history.filter(h => new Date(h.t).toDateString() === day);
+  const today = sessions.filter(h => new Date(h.t0).toDateString() === day);
   const sum = a => a.reduce((n, h) => n + h.s, 0);
-  $("stats").textContent = `Today: ${mins(sum(today))} min · ${today.length} session${today.length === 1 ? "" : "s"}  —  Total: ${mins(sum(history))} min`;
+  $("stats").textContent = `Today: ${mins(sum(today))} min · ${today.length} session${today.length === 1 ? "" : "s"}  —  Total: ${mins(sum(sessions))} min`;
   $("log").innerHTML = "";
   sessions.slice(-50).reverse().forEach(r => {
     const d = document.createElement("div"), when = new Date(r.t0);
@@ -252,22 +286,41 @@ function drawHistory() {
     d.querySelector("b").textContent = mins(r.s) + " min";
     d.querySelector("p").textContent = r.note || "";
     d.querySelector("p").hidden = !r.note;
-    d.onclick = () => askNote(r);
+    d.onclick = () => askNote(r, false, "view");
     $("log").appendChild(d);
   });
 }
-$("clear").onclick = () => { history = []; sessions = []; try { localStorage.removeItem("pomo-log"); localStorage.removeItem("pomo-sessions"); } catch {} drawHistory(); };
+$("clear").onclick = () => { sessions = []; saveSessions(); drawHistory(); };
 
 // ---------- sessions ----------
 // A session runs from the first start until it is finished, reset or the rounds run out.
 function endSession(min) {
   logFocus(false, min);
   const s = session; session = null;
+  snapshot();
   if (!s || s.s <= 0) return null;
   const r = { t0: s.t0, t1: Date.now(), s: s.s, n: s.n, note: "" };
   sessions.push(r); saveSessions(); drawHistory();
   return r;
 }
+// Snapshot of the session in progress, so closing the app mid-session doesn't lose it.
+function snapshot(sync) {
+  DB.set("pomo-active", session ? { t0: session.t0, s: session.s, n: session.n, f: Math.round(focusAcc) } : null);
+  if (sync) DB.flush(true);
+}
+setInterval(() => { if (session && running) snapshot(); }, 5000);
+addEventListener("pagehide", () => snapshot(true));
+addEventListener("beforeunload", () => snapshot(true));
+// a session left open by a previous run is closed and saved now (add a note from the history)
+function recoverSession() {
+  const a = DB.get("pomo-active", null);
+  if (!a) return;
+  focusAcc = a.f || 0;
+  session = { t0: a.t0, s: a.s || 0, n: a.n || 0 };
+  endSession(1);
+  DB.set("pomo-active", null);
+}
+
 // natural end of the rounds: the session is over, so save it and ask
 function endAndAsk() {
   const r = endSession();
@@ -284,18 +337,30 @@ function finishSession() {
   finishing = true;
   askNote({ s: secs, n: session.n, note: "" }, true);
 }
-let noteFor = null;
-function askNote(r, finish) {
+let noteFor = null, viewMode = null;   // viewMode: "view" | "edit" when opened from the history
+function showNoteUi(mode) {
+  viewMode = mode;
+  const view = mode === "view", edit = mode === "edit";
+  $("noteView").hidden = !view; $("note").hidden = view;
+  $("noteClose").hidden = !view; $("noteEdit").hidden = !view;
+  $("noteSkip").hidden = !!mode;
+  $("noteCancel").hidden = !edit && !finishing;
+  $("noteSave").hidden = view;
+  $("noteAsk").hidden = true; $("noteBtns").hidden = false;
+  if (view) { const n = noteFor.note || ""; $("noteView").textContent = n || "No note"; $("noteView").classList.toggle("empty", !n); }
+  if (!view) $("note").focus();
+}
+function askNote(r, finish, mode) {
   noteFor = r;
   $("noteInfo").textContent = `${mins(r.s)} min · ${r.n} pomodoro${r.n === 1 ? "" : "s"}`;
   $("note").value = r.note || "";
-  $("noteCancel").hidden = !finish;
-  $("modal").hidden = false; $("note").focus();
+  $("modal").hidden = false;
+  showNoteUi(mode || null);
 }
 // action: "save" | "skip" (no note) | "cancel" (only while finishing: go back to the session)
 function closeNote(action) {
   const note = $("note").value.trim();
-  $("modal").hidden = true;
+  $("modal").hidden = true; viewMode = null;
   if (finishing) {
     finishing = false; noteFor = null;
     if (action === "cancel") { if (wasRunning) start(); return; }
@@ -307,10 +372,23 @@ function closeNote(action) {
   if (action === "save" && noteFor) { noteFor.note = note; saveSessions(); drawHistory(); }
   noteFor = null;
 }
-const dismissNote = () => closeNote(finishing ? "cancel" : "skip");
+// Esc / click outside the card
+function dismissNote() {
+  if (!$("noteAsk").hidden) { $("noteAsk").hidden = true; $("noteBtns").hidden = false; $("note").focus(); return; }   // keep editing
+  if (viewMode === "edit" && $("note").value.trim() !== (noteFor.note || "")) {
+    $("noteAsk").hidden = false; $("noteBtns").hidden = true; return;
+  }
+  closeNote(finishing ? "cancel" : "skip");
+}
+$("modal").onmousedown = e => { if (e.target === $("modal")) dismissNote(); };
 $("noteSave").onclick = () => closeNote("save");
 $("noteSkip").onclick = () => closeNote("skip");
-$("noteCancel").onclick = () => closeNote("cancel");
+$("noteClose").onclick = () => closeNote("skip");
+$("noteEdit").onclick = () => showNoteUi("edit");
+$("noteCancel").onclick = () => { if (viewMode === "edit") { $("note").value = noteFor.note || ""; showNoteUi("view"); } else closeNote("cancel"); };
+$("askKeep").onclick = dismissNote;
+$("askDiscard").onclick = () => closeNote("skip");
+$("askSave").onclick = () => closeNote("save");
 $("note").onkeydown = e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) closeNote("save"); };
 $("finish").onclick = finishSession;
 
@@ -340,6 +418,7 @@ function render() {
 function start() {
   if (running) return;
   if (!session) session = { t0: Date.now(), s: 0, n: 0 };
+  snapshot();
   running = true; last = performance.now();
   tick = setInterval(step, 250);
   syncMusic(); render();
@@ -504,6 +583,7 @@ document.addEventListener("pointerdown", e => {
 });
 $("close").onclick = () => $("panel").classList.remove("open");
 
+recoverSession();
 drawVids();
 drawHistory();
 applyBg();

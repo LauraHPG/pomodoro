@@ -2,8 +2,12 @@ const { app, BrowserWindow, ipcMain, screen } = require("electron");
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
+const { createStorage } = require("./storage");
 
 app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");
+
+// one fixed data folder, whether run with `npm start` or as the packaged Pomodoro.app
+app.setPath("userData", path.join(app.getPath("appData"), "Pomodoro"));
 
 const ROOT = path.join(__dirname, "..");
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css" };
@@ -45,6 +49,12 @@ function syncOverlay() {
 }
 
 app.whenReady().then(async () => {
+  const storage = createStorage(app.getPath("userData"));
+  ipcMain.on("data-load", e => { try { e.returnValue = storage.load(); } catch (err) { console.error("load failed", err); e.returnValue = null; } });
+  ipcMain.on("data-save", (e, d) => {
+    try { storage.save(d); } catch (err) { console.error("save failed", err); }
+    e.returnValue = true;
+  });
   const port = await serve();
   main = new BrowserWindow({
     width: 1100, height: 760, backgroundColor: "#000",

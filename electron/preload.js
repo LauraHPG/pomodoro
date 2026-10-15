@@ -2,6 +2,8 @@ const { contextBridge, ipcRenderer } = require("electron");
 contextBridge.exposeInMainWorld("pomoBridge", {
   state: s => ipcRenderer.send("state", s),
   toggle: () => ipcRenderer.send("toggle"),
+  loadData: () => ipcRenderer.sendSync("data-load"),
+  saveData: (d, sync) => sync ? ipcRenderer.sendSync("data-save", d) : ipcRenderer.send("data-save", d),
   skip: () => ipcRenderer.send("skip"),
   showMain: () => ipcRenderer.send("show-main"),
   overlayOpacity: v => ipcRenderer.send("overlay-opacity", v),
