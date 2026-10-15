@@ -38,9 +38,25 @@
   body.idle.running .chrome { opacity: 0; }
   body.idle.running { cursor: none; }
 
-  #skip { position: fixed; bottom: 52px; left: 50%; transform: translateX(-50%); background: none; border: 1px solid var(--line);
-    color: #a0a0a7; padding: 8px 18px; border-radius: 999px; cursor: pointer; font: inherit; font-size: 12px; letter-spacing: .15em; }
-  #skip:hover { color: #fff; border-color: #38383e; }
+  #actions { position: fixed; bottom: 52px; left: 0; width: 100%; display: flex; justify-content: center; gap: 10px; pointer-events: none; }
+  #actions button { pointer-events: auto; background: none; border: 1px solid var(--line); color: #a0a0a7; padding: 8px 18px; border-radius: 999px;
+    cursor: pointer; font: inherit; font-size: 12px; letter-spacing: .15em; }
+  #actions button:hover { color: #fff; border-color: #38383e; }
+  #modal { position: fixed; inset: 0; z-index: 10; background: rgba(0,0,0,.7); display: grid; place-items: center; padding: 16px; }
+  #modal > div { width: min(420px, 100%); background: #0c0c0e; border: 1px solid var(--line); border-radius: 14px; padding: 22px; }
+  #modal h3 { margin: 0 0 4px; font-size: 15px; font-weight: 500; }
+  #modal p { margin: 0 0 14px; font-size: 12px; color: var(--dim); }
+  #modal textarea { width: 100%; height: 110px; resize: none; background: #000; color: var(--fg); border: 1px solid var(--line);
+    border-radius: 10px; padding: 10px; font: inherit; font-size: 14px; outline: none; }
+  #modal textarea:focus { border-color: #38383e; }
+  #modal .btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+  #modal button { background: none; border: 1px solid var(--line); color: #cfcfd4; padding: 8px 16px; border-radius: 10px; cursor: pointer; font: inherit; font-size: 13px; }
+  #modal button:hover { color: #fff; border-color: #38383e; }
+  #modal #noteSave { background: #f5f5f5; color: #000; border-color: #f5f5f5; }
+  #log .row { cursor: pointer; display: block; }
+  #log .row:hover b { color: #fff; }
+  #log .row > div { display: flex; justify-content: space-between; border: 0; padding: 0; }
+  #log .row p { margin: 4px 0 0; color: #85858c; font-size: 12px; white-space: pre-wrap; }
   #gear, #fs { position: fixed; top: 18px; right: 18px; width: 40px; height: 40px; display: grid; place-items: center;
     background: none; border: 0; color: #8e8e95; cursor: pointer; border-radius: 50%; transition: color .2s, background .2s; }
   #fs { right: auto; left: 18px; }
@@ -108,7 +124,7 @@
   #yt iframe { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
     width: max(100vw, 177.78vh); height: max(100vh, 56.25vw); border: 0; }
   main { z-index: 1; }
-  #gear, #fs, #hint { z-index: 1; }
+  #gear, #fs, #hint, #actions { z-index: 1; }
 </style>
 </head>
 <body class="paused">
@@ -134,8 +150,19 @@
 <button id="fs" class="chrome" aria-label="Full screen">
   <svg viewBox="0 0 24 24"><path id="fsIcon" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
 </button>
-<button id="skip" class="chrome" hidden>Skip break</button>
-<div id="hint" class="chrome">space · start / pause &nbsp;&nbsp;·&nbsp;&nbsp; double-click · reset &nbsp;&nbsp;·&nbsp;&nbsp; s · skip break</div>
+<div id="actions" class="chrome">
+  <button id="skip" hidden>Skip break</button>
+  <button id="finish" hidden>Finish session</button>
+</div>
+<div id="hint" class="chrome">space · start / pause &nbsp;&nbsp;·&nbsp;&nbsp; double-click · reset &nbsp;&nbsp;·&nbsp;&nbsp; s · skip break &nbsp;&nbsp;·&nbsp;&nbsp; f · finish</div>
+<div id="modal" hidden>
+  <div>
+    <h3>What did you do?</h3>
+    <p id="noteInfo"></p>
+    <textarea id="note" placeholder="A short summary of this session…"></textarea>
+    <div class="btns"><button id="noteCancel" hidden>Cancel</button><button id="noteSkip">No note</button><button id="noteSave">Save</button></div>
+  </div>
+</div>
 
 <aside id="panel">
   <header><span>Settings</span><button id="close" aria-label="Close">×</button></header>
@@ -195,10 +222,15 @@ if (store.ovHide != null) $("ovHide").checked = store.ovHide;
 // ---------- focus history ----------
 let history = [];
 try { history = JSON.parse(localStorage.getItem("pomo-log") || "[]"); } catch {}
+let sessions = [];
+try { sessions = JSON.parse(localStorage.getItem("pomo-sessions") || "[]"); } catch {}
+const saveSessions = () => { try { localStorage.setItem("pomo-sessions", JSON.stringify(sessions)); } catch {} };
+let session = null;   // { t0, s, n } while a session is in progress
 let focusAcc = 0;
-function logFocus(done) {
-  if (done ? focusAcc > 0 : focusAcc >= 60) {
+function logFocus(done, min = 60) {
+  if (done ? focusAcc > 0 : focusAcc >= min) {
     history.push({ t: Date.now(), s: Math.round(focusAcc), done });
+    if (session) { session.s += Math.round(focusAcc); if (done) session.n++; }
     try { localStorage.setItem("pomo-log", JSON.stringify(history)); } catch {}
     drawHistory();
   }
@@ -211,22 +243,82 @@ function drawHistory() {
   const sum = a => a.reduce((n, h) => n + h.s, 0);
   $("stats").textContent = `Today: ${mins(sum(today))} min · ${today.length} session${today.length === 1 ? "" : "s"}  —  Total: ${mins(sum(history))} min`;
   $("log").innerHTML = "";
-  history.slice(-50).reverse().forEach(h => {
-    const d = document.createElement("div"), when = new Date(h.t);
-    d.innerHTML = "<span></span><b></b>";
-    d.children[0].textContent = when.toLocaleDateString([], { day: "numeric", month: "short" }) + " " +
-      when.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) + (h.done ? "" : " (stopped early)");
-    d.children[1].textContent = mins(h.s) + " min";
+  sessions.slice(-50).reverse().forEach(r => {
+    const d = document.createElement("div"), when = new Date(r.t0);
+    d.className = "row"; d.title = "Click to edit the note";
+    d.innerHTML = "<div><span></span><b></b></div><p></p>";
+    d.querySelector("span").textContent = when.toLocaleDateString([], { day: "numeric", month: "short" }) + " " +
+      when.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) + ` · ${r.n} pomodoro${r.n === 1 ? "" : "s"}`;
+    d.querySelector("b").textContent = mins(r.s) + " min";
+    d.querySelector("p").textContent = r.note || "";
+    d.querySelector("p").hidden = !r.note;
+    d.onclick = () => askNote(r);
     $("log").appendChild(d);
   });
 }
-$("clear").onclick = () => { history = []; try { localStorage.removeItem("pomo-log"); } catch {} drawHistory(); };
+$("clear").onclick = () => { history = []; sessions = []; try { localStorage.removeItem("pomo-log"); localStorage.removeItem("pomo-sessions"); } catch {} drawHistory(); };
+
+// ---------- sessions ----------
+// A session runs from the first start until it is finished, reset or the rounds run out.
+function endSession(min) {
+  logFocus(false, min);
+  const s = session; session = null;
+  if (!s || s.s <= 0) return null;
+  const r = { t0: s.t0, t1: Date.now(), s: s.s, n: s.n, note: "" };
+  sessions.push(r); saveSessions(); drawHistory();
+  return r;
+}
+// natural end of the rounds: the session is over, so save it and ask
+function endAndAsk() {
+  const r = endSession();
+  reset();
+  if (r) askNote(r);
+}
+// explicit "Finish session": ask first, so it can still be cancelled
+let finishing = false, wasRunning = false;
+function finishSession() {
+  if (!session || finishing) return;
+  const secs = session.s + (focusAcc >= 1 ? Math.round(focusAcc) : 0);
+  if (secs <= 0) { reset(); return; }
+  wasRunning = running; stop();
+  finishing = true;
+  askNote({ s: secs, n: session.n, note: "" }, true);
+}
+let noteFor = null;
+function askNote(r, finish) {
+  noteFor = r;
+  $("noteInfo").textContent = `${mins(r.s)} min · ${r.n} pomodoro${r.n === 1 ? "" : "s"}`;
+  $("note").value = r.note || "";
+  $("noteCancel").hidden = !finish;
+  $("modal").hidden = false; $("note").focus();
+}
+// action: "save" | "skip" (no note) | "cancel" (only while finishing: go back to the session)
+function closeNote(action) {
+  const note = $("note").value.trim();
+  $("modal").hidden = true;
+  if (finishing) {
+    finishing = false; noteFor = null;
+    if (action === "cancel") { if (wasRunning) start(); return; }
+    const r = endSession(1);
+    reset();
+    if (r && action === "save") { r.note = note; saveSessions(); drawHistory(); }
+    return;
+  }
+  if (action === "save" && noteFor) { noteFor.note = note; saveSessions(); drawHistory(); }
+  noteFor = null;
+}
+const dismissNote = () => closeNote(finishing ? "cancel" : "skip");
+$("noteSave").onclick = () => closeNote("save");
+$("noteSkip").onclick = () => closeNote("skip");
+$("noteCancel").onclick = () => closeNote("cancel");
+$("note").onkeydown = e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) closeNote("save"); };
+$("finish").onclick = finishSession;
 
 // ---------- timer ----------
 let phase = "focus", loop = 1, total, remaining, running = false, last = 0, tick;
 
 function phaseLen() { return Math.max(1, +(phase === "focus" ? $("work").value : $("rest").value) || 1) * 60; }
-function reset() { stop(); logFocus(false); phase = "focus"; loop = 1; total = remaining = phaseLen(); render(); }
+function reset() { stop(); endSession(); phase = "focus"; loop = 1; total = remaining = phaseLen(); render(); }
 function render() {
   const secs = Math.ceil(remaining), m = Math.floor(secs / 60), s = secs % 60;
   const t = `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
@@ -237,6 +329,7 @@ function render() {
     : (remaining === total && phase === "focus" && loop === 1 ? "tap to start" : "paused");
   $("bar").style.strokeDashoffset = C * p;
   $("skip").hidden = phase !== "break";
+  $("finish").hidden = !session;
   document.body.classList.toggle("break", phase === "break");
   document.body.classList.toggle("running", running);
   document.body.classList.toggle("paused", !running);
@@ -246,6 +339,7 @@ function render() {
 
 function start() {
   if (running) return;
+  if (!session) session = { t0: Date.now(), s: 0, n: 0 };
   running = true; last = performance.now();
   tick = setInterval(step, 250);
   syncMusic(); render();
@@ -262,7 +356,7 @@ function next(silent) {
   if (!silent) beep();
   const maxL = +$("loops").value;
   if (phase === "focus") { logFocus(true); phase = "break"; }
-  else { if (maxL && loop >= maxL) { reset(); return; } loop++; phase = "focus"; }
+  else { if (maxL && loop >= maxL) { endAndAsk(); return; } loop++; phase = "focus"; }
   total = remaining = phaseLen();
   syncMusic(); render();
 }
@@ -286,9 +380,11 @@ if (window.pomoBridge) pomoBridge.onSkip(skipBreak);
 $("skip").onclick = skipBreak;
 $("dial").ondblclick = reset;
 document.addEventListener("keydown", e => {
-  if (e.target.tagName === "INPUT") return;
+  if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") { if (e.key === "Escape" && !$("modal").hidden) dismissNote(); return; }
+  if (!$("modal").hidden) { if (e.key === "Escape") dismissNote(); return; }
   if (e.code === "Space") { e.preventDefault(); $("dial").click(); }
   if (e.key === "s" || e.key === "S") skipBreak();
+  if (e.key === "f" || e.key === "F") finishSession();
   if (e.key === "Escape") $("panel").classList.remove("open");
 });
 const onSetting = () => { save(); if (!running) reset(); else render(); };
