@@ -60,6 +60,7 @@
   #close:hover { color: #fff; }
   h2 { font-size: 10px; letter-spacing: .25em; text-transform: uppercase; color: var(--dim); margin: 28px 0 10px; font-weight: 500; }
 
+  [hidden] { display: none !important; }
   .field { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; font-size: 14px; color: #cfcfd4;
     border-bottom: 1px solid #151518; }
   .stepper { display: flex; align-items: center; gap: 4px; }
@@ -157,6 +158,7 @@
   <div class="field">Volume <input type="range" id="vol" min="0" max="100" value="60"></div>
   <div class="field">Video background <label class="switch"><input type="checkbox" id="bgOn"><span></span></label></div>
   <div class="field">Video opacity <input type="range" id="bgOp" min="0" max="100" value="35"></div>
+  <div class="field" id="ovRow" hidden>Mini window opacity <input type="range" id="ovOp" min="10" max="100" value="60"></div>
   <div class="field">Play during breaks <label class="switch"><input type="checkbox" id="musicBreak"><span></span></label></div>
   <button id="off">No sound</button>
 
@@ -178,7 +180,7 @@ let store = {};
 try { store = JSON.parse(localStorage.getItem("pomo") || "{}"); } catch {}
 const save = () => { try { localStorage.setItem("pomo", JSON.stringify({
   work: +$("work").value, rest: +$("rest").value, loops: +$("loops").value,
-  video: videoId, videos, vol: +$("vol").value, bgOn: $("bgOn").checked, bgOp: +$("bgOp").value, musicBreak: $("musicBreak").checked })); } catch {} };
+  video: videoId, videos, vol: +$("vol").value, bgOn: $("bgOn").checked, bgOp: +$("bgOp").value, ovOp: +$("ovOp").value, musicBreak: $("musicBreak").checked })); } catch {} };
 const DEFAULT_VIDEO = { id: "Ie5GGRkjSXE", name: "Default video", start: 3076 };
 let videos = Array.isArray(store.videos) && store.videos.length ? store.videos : [DEFAULT_VIDEO];
 let videoId = store.video === "" ? "" : (videos.some(v => v.id === store.video) ? store.video : videos[0].id);
@@ -187,6 +189,7 @@ for (const k of ["work", "rest", "loops", "vol"]) if (store[k] != null) $(k).val
 $("musicBreak").checked = !!store.musicBreak;
 $("bgOn").checked = !!store.bgOn;
 if (store.bgOp != null) $("bgOp").value = store.bgOp;
+if (store.ovOp != null) $("ovOp").value = store.ovOp;
 
 // ---------- focus history ----------
 let history = [];
@@ -408,6 +411,12 @@ function applyBg() {
 }
 $("bgOn").onchange = () => { save(); applyBg(); };
 $("bgOp").oninput = () => { save(); applyBg(); };
+if (window.pomoBridge) {
+  $("ovRow").hidden = false;
+  const sendOv = () => pomoBridge.overlayOpacity($("ovOp").value / 100);
+  $("ovOp").oninput = () => { save(); sendOv(); };
+  sendOv();
+}
 $("off").onclick = () => setVideo("");
 
 // ---------- full screen ----------

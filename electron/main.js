@@ -21,18 +21,19 @@ function serve() {
   });
 }
 
-let main, overlay;
+let main, overlay, bgOpacity = 0.6;
 
 function createOverlay() {
   const { workArea } = screen.getPrimaryDisplay();
   const w = 230, h = 92;
   overlay = new BrowserWindow({
     width: w, height: h, x: workArea.x + workArea.width - w - 16, y: workArea.y + workArea.height - h - 16,
-    frame: false, resizable: false, show: false, skipTaskbar: true, hasShadow: true, backgroundColor: "#000",
+    frame: false, resizable: false, show: false, skipTaskbar: true, hasShadow: false, transparent: true, backgroundColor: "#00000000",
     webPreferences: { preload: path.join(__dirname, "preload.js"), backgroundThrottling: false },
   });
   overlay.setAlwaysOnTop(true, "screen-saver");
   overlay.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  overlay.webContents.on("did-finish-load", () => overlay.webContents.send("opacity", bgOpacity));
   overlay.loadFile(path.join(__dirname, "overlay.html"));
 }
 
@@ -54,6 +55,7 @@ app.whenReady().then(async () => {
   main.on("closed", () => app.quit());
 
   ipcMain.on("state", (_e, s) => overlay.webContents.send("state", s));
+  ipcMain.on("overlay-opacity", (_e, v) => { bgOpacity = v; overlay.webContents.send("opacity", v); });
   ipcMain.on("toggle", () => main.webContents.send("toggle"));
   ipcMain.on("show-main", () => { main.show(); main.focus(); });
 });

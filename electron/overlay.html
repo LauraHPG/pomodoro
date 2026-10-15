@@ -1,9 +1,12 @@
 <!doctype html>
 <meta charset="utf-8">
 <style>
-  html, body { margin: 0; height: 100%; background: #000; color: #f5f5f5; overflow: hidden; user-select: none;
+  html { background: transparent; }
+  html, body { margin: 0; height: 100%; color: #f5f5f5; overflow: hidden; user-select: none;
     font-family: -apple-system, system-ui, sans-serif; -webkit-app-region: drag; }
-  body { display: flex; align-items: center; justify-content: center; gap: 16px; border: 1px solid #1c1c20; box-sizing: border-box; }
+  body { display: flex; align-items: center; justify-content: center; gap: 16px; border: 1px solid #1c1c20; box-sizing: border-box;
+    background: rgba(0,0,0,var(--bg, .6)); }
+
   #c { font-size: 44px; font-weight: 200; letter-spacing: -.02em; font-variant-numeric: tabular-nums; line-height: 1; }
   #l { font-size: 10px; font-weight: 500; letter-spacing: .3em; text-transform: uppercase; margin-top: 6px; }
   #b { -webkit-app-region: no-drag; width: 40px; height: 40px; border-radius: 50%; border: 1px solid #2a2a2f;
@@ -20,6 +23,7 @@
     b.innerHTML = `<svg viewBox="0 0 24 24" width="18" height="18">${s.running ? PAUSE : PLAY}</svg>`;
   };
   draw({ t: "25:00", phase: "focus", running: false });
+  pomoBridge.onOpacity(v => document.body.style.setProperty("--bg", v));
   b.onclick = () => pomoBridge.toggle();
   pomoBridge.onState(draw);
 </script>
