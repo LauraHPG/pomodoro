@@ -156,6 +156,7 @@
   <div class="field">Video background <label class="switch"><input type="checkbox" id="bgOn"><span></span></label></div>
   <div class="field">Video opacity <input type="range" id="bgOp" min="0" max="100" value="35"></div>
   <div class="field" id="ovOnRow" hidden>Mini window <label class="switch"><input type="checkbox" id="ovOn" checked><span></span></label></div>
+  <div class="field" id="ovHideRow" hidden>Hide mini window in captures <label class="switch"><input type="checkbox" id="ovHide" checked><span></span></label></div>
   <div class="field" id="ovRow" hidden>Mini window opacity <input type="range" id="ovOp" min="10" max="100" value="60"></div>
   <div class="field">Play during breaks <label class="switch"><input type="checkbox" id="musicBreak"><span></span></label></div>
   <button id="off">No sound</button>
@@ -178,7 +179,7 @@ let store = {};
 try { store = JSON.parse(localStorage.getItem("pomo") || "{}"); } catch {}
 const save = () => { try { localStorage.setItem("pomo", JSON.stringify({
   work: +$("work").value, rest: +$("rest").value, loops: +$("loops").value,
-  video: videoId, videos, vol: +$("vol").value, bgOn: $("bgOn").checked, bgOp: +$("bgOp").value, ovOp: +$("ovOp").value, ovOn: $("ovOn").checked, musicBreak: $("musicBreak").checked })); } catch {} };
+  video: videoId, videos, vol: +$("vol").value, bgOn: $("bgOn").checked, bgOp: +$("bgOp").value, ovOp: +$("ovOp").value, ovOn: $("ovOn").checked, ovHide: $("ovHide").checked, musicBreak: $("musicBreak").checked })); } catch {} };
 const DEFAULT_VIDEO = { id: "Ie5GGRkjSXE", name: "Default video", start: 3076 };
 let videos = Array.isArray(store.videos) && store.videos.length ? store.videos : [DEFAULT_VIDEO];
 let videoId = store.video === "" ? "" : (videos.some(v => v.id === store.video) ? store.video : videos[0].id);
@@ -189,6 +190,7 @@ $("bgOn").checked = !!store.bgOn;
 if (store.bgOp != null) $("bgOp").value = store.bgOp;
 if (store.ovOp != null) $("ovOp").value = store.ovOp;
 if (store.ovOn != null) $("ovOn").checked = store.ovOn;
+if (store.ovHide != null) $("ovHide").checked = store.ovHide;
 
 // ---------- focus history ----------
 let history = [];
@@ -380,7 +382,10 @@ function applyBg() {
 $("bgOn").onchange = () => { save(); applyBg(); };
 $("bgOp").oninput = () => { save(); applyBg(); };
 if (window.pomoBridge) {
-  $("ovRow").hidden = $("ovOnRow").hidden = false;
+  $("ovRow").hidden = $("ovOnRow").hidden = $("ovHideRow").hidden = false;
+  const syncOvHide = () => pomoBridge.overlayProtect($("ovHide").checked);
+  $("ovHide").onchange = () => { save(); syncOvHide(); };
+  syncOvHide();
   const syncOvOn = () => { pomoBridge.overlayEnabled($("ovOn").checked); $("ovOp").disabled = !$("ovOn").checked; };
   $("ovOn").onchange = () => { save(); syncOvOn(); };
   syncOvOn();

@@ -5,6 +5,7 @@ contextBridge.exposeInMainWorld("pomoBridge", {
   skip: () => ipcRenderer.send("skip"),
   showMain: () => ipcRenderer.send("show-main"),
   overlayOpacity: v => ipcRenderer.send("overlay-opacity", v),
+  overlayProtect: v => ipcRenderer.send("overlay-protect", v),
   overlayEnabled: v => ipcRenderer.send("overlay-enabled", v),
   onOpacity: cb => ipcRenderer.on("opacity", (_e, v) => cb(v)),
   onToggle: cb => ipcRenderer.on("toggle", cb),
