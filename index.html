@@ -155,7 +155,6 @@
   .fh.drop, .lh.drop { background: rgba(255,255,255,.07); }
   .fh input.fnm { flex: 1; min-width: 0; width: auto; margin: 0; padding: 4px 0; background: none; border: 0; border-radius: 0; color: #cfcfd4;
     font-size: 11px; font-weight: 500; letter-spacing: .2em; text-transform: uppercase; }
-  .fh .dots { display: flex; gap: 4px; } .fh .dots .dot { width: 7px; height: 7px; }
   .fh .cnt { font-size: 11px; color: var(--dim); }
   .fb { margin: 4px 0 0 8px; padding-left: 10px; border-left: 1px solid #1c1c20; }
   .fempty { font-size: 12px; color: #55555c; padding: 8px 4px; border-radius: 8px; }
@@ -648,11 +647,6 @@ function folderBlock(f) {
   nm.onkeydown = e => { if (e.key === "Enter") nm.blur(); };
   nm.onchange = () => { if (!nm.value.trim()) { nm.value = f.name = "Untitled"; saveFolders(); } };
   head.append(grip, tog, nm);
-  if (f.collapsed && mine.length) {
-    const dots = el("span", "dots");
-    mine.slice(0, 6).forEach(t => { const d = el("i", "dot"); d.style.setProperty("--c", t.color); dots.append(d); });
-    head.append(dots);
-  }
   head.append(el("span", "cnt", mine.length ? String(mine.length) : ""), rm);
   box.append(head);
   if (!f.collapsed) {
