@@ -148,6 +148,24 @@
   #tagsEmpty { font-size: 12px; color: var(--dim); line-height: 1.5; }
   .tag { border: 1px solid #1c1c20; border-radius: 12px; margin: 8px 0; }
   .tag.cur { border-color: var(--c); }
+  .tag.dragging, .fold.dragging { opacity: .4; }
+  .fold { margin: 16px 0 6px; }
+  .fold.over-top { box-shadow: 0 -2px 0 #f5f5f5; } .fold.over-bot { box-shadow: 0 2px 0 #f5f5f5; }
+  .fh { display: flex; align-items: center; gap: 8px; padding: 2px 4px; border-bottom: 1px solid #151518; border-radius: 6px; }
+  .fh.drop, .lh.drop { background: rgba(255,255,255,.07); }
+  .fh input.fnm { flex: 1; min-width: 0; width: auto; margin: 0; padding: 4px 0; background: none; border: 0; border-radius: 0; color: #cfcfd4;
+    font-size: 11px; font-weight: 500; letter-spacing: .2em; text-transform: uppercase; }
+  .fh .dots { display: flex; gap: 4px; } .fh .dots .dot { width: 7px; height: 7px; }
+  .fh .cnt { font-size: 11px; color: var(--dim); }
+  .fb { margin: 4px 0 0 8px; padding-left: 10px; border-left: 1px solid #1c1c20; }
+  .fempty { font-size: 12px; color: #55555c; padding: 8px 4px; border-radius: 8px; }
+  .fempty.drop { background: rgba(255,255,255,.07); color: #a0a0a7; }
+  .lh { margin: 14px 0 4px; padding: 4px; font-size: 10px; letter-spacing: .25em; text-transform: uppercase; color: var(--dim); font-weight: 500; border-radius: 6px; }
+  #newFolder { display: block; margin: -4px 0 8px auto; padding: 0; background: none; border: 0; color: var(--dim); cursor: pointer; font: inherit; font-size: 12px; }
+  #newFolder:hover { color: #fff; }
+  .tag.over-top { box-shadow: 0 -2px 0 #f5f5f5; } .tag.over-bot { box-shadow: 0 2px 0 #f5f5f5; }
+  .grip { cursor: grab; color: #3a3a40; font-size: 14px; line-height: 1; margin-right: -2px; user-select: none; }
+  .grip:hover { color: #a0a0a7; }
   .tag .th { display: flex; align-items: center; gap: 8px; padding: 8px 10px; }
   .tag .th .dot { width: 12px; height: 12px; cursor: pointer; }
   .tag.cur .th .dot { box-shadow: 0 0 0 2px #0c0c0e, 0 0 0 3.5px var(--c); }
@@ -259,8 +277,9 @@
 <aside id="tpanel">
   <header><span>Groups</span><button id="tclose" aria-label="Close">×</button></header>
   <input type="text" id="newTag" placeholder="New group… (Enter to add)">
+  <button id="newFolder">+ New folder</button>
   <div id="tags"></div>
-  <p id="tagsEmpty" hidden>Create groups for your general tasks, give each one a color and a to-do list. Pick one to track the session with it, and tick off tasks when a pomodoro ends.</p>
+  <p id="tagsEmpty" hidden>Create groups for your general tasks, give each one a color and a to-do list, and gather them in folders. Pick one to track the session with it, and tick off tasks when a pomodoro ends.</p>
 </aside>
 
 <aside id="panel">
@@ -303,7 +322,7 @@ $("bar").style.strokeDasharray = C;
 // ---------- persistence ----------
 // In the desktop app the data lives in files in the user data folder (sessions in sesiones.csv, the rest in
 // ajustes.json), so it survives restarts, updates and rebuilds. In a plain browser it falls back to localStorage.
-const DATA_VERSION = 1, KEYS = ["pomo", "pomo-log", "pomo-sessions", "pomo-active", "pomo-tags", "pomo-tag"];
+const DATA_VERSION = 1, KEYS = ["pomo", "pomo-log", "pomo-sessions", "pomo-active", "pomo-tags", "pomo-tag", "pomo-folders"];
 const DB = (() => {
   const bridge = window.pomoBridge;
   let d = bridge ? bridge.loadData() : null;
@@ -387,7 +406,11 @@ const PALETTE = ["#ff6b6b", "#f5b74f", "#5fd9a0", "#4fc3f7", "#9b8cff", "#ff8fd1
 let tags = DB.get("pomo-tags", []);
 let currentTag = DB.get("pomo-tag", "");
 if (!tags.some(t => t.id === currentTag)) currentTag = "";
+// folders only gather groups: [{ id, name, collapsed }]; a group points at one with t.folder ("" = none)
+let folders = DB.get("pomo-folders", []);
 const saveTags = () => DB.set("pomo-tags", tags);
+const saveFolders = () => DB.set("pomo-folders", folders);
+const folderOf = t => folders.some(f => f.id === t.folder) ? t.folder : "";
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const tagById = id => tags.find(t => t.id === id);
 const tagName = id => (tagById(id) || {}).name || "";
@@ -449,6 +472,44 @@ function addTag(name) {
   if (!name) return;
   const t = { id: uid(), name, color: PALETTE[tags.length % PALETTE.length], due: "", todos: [] };
   tags.push(t); expanded.add(t.id); saveTags(); drawTags();
+}
+let dragId = "", dragKind = "";   // dragKind: "tag" | "folder"
+const endDrag = () => { dragId = dragKind = ""; };
+function moveTag(from, to, after) {
+  const t = tagById(from), target = tagById(to);
+  endDrag();
+  if (!t || !target || from === to) { drawTags(); return; }
+  tags = tags.filter(x => x.id !== from);
+  tags.splice(tags.findIndex(x => x.id === to) + (after ? 1 : 0), 0, t);
+  t.folder = folderOf(target);
+  saveTags(); drawTags();
+}
+function putInFolder(id, folder) {   // at the end of the folder ("" = no folder)
+  const t = tagById(id);
+  endDrag();
+  if (t) { tags = tags.filter(x => x !== t); tags.push(t); t.folder = folder; saveTags(); }
+  drawTags();
+}
+function moveFolder(from, to, after) {
+  const f = folders.find(x => x.id === from);
+  endDrag();
+  if (f && from !== to) {
+    folders = folders.filter(x => x !== f);
+    folders.splice(folders.findIndex(x => x.id === to) + (after ? 1 : 0), 0, f);
+    saveFolders();
+  }
+  drawTags();
+}
+function addFolder() {
+  const f = { id: uid(), name: "New folder", collapsed: false };
+  folders.push(f); saveFolders(); drawTags();
+  const n = $("tags").querySelector(`[data-folder="${f.id}"]`);
+  if (n) { n.focus(); n.select(); }
+}
+function removeFolder(id) {   // its groups stay, just outside any folder
+  tags.forEach(t => { if (t.folder === id) t.folder = ""; });
+  folders = folders.filter(f => f.id !== id);
+  saveTags(); saveFolders(); drawTags();
 }
 function moveTodo(t, i, d) {
   const j = i + d;
@@ -512,13 +573,26 @@ function tagBody(t, card) {
   }
   return body;
 }
-function drawTags() {
-  const box = $("tags"); box.innerHTML = "";
-  $("tagsEmpty").hidden = tags.length > 0;
-  tags.forEach(t => {
+function tagCard(t) {
     const open = expanded.has(t.id);
     const card = el("div", "tag" + (t.id === currentTag ? " cur" : "")), head = el("div", "th");
     card.style.setProperty("--c", t.color);
+    const grip = el("span", "grip", "⠿"); grip.title = "Drag to reorder";
+    grip.onmousedown = () => { card.draggable = true; };
+    grip.onmouseup = () => { card.draggable = false; };
+    const below = e => { const r = card.getBoundingClientRect(); return e.clientY > r.top + r.height / 2; };
+    card.ondragstart = e => {
+      e.stopPropagation();
+      dragId = t.id; dragKind = "tag"; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", t.id); card.classList.add("dragging");
+    };
+    card.ondragend = e => { e.stopPropagation(); endDrag(); drawTags(); };
+    card.ondragover = e => {
+      if (dragKind !== "tag" || dragId === t.id) return;
+      e.preventDefault(); e.stopPropagation();
+      const b = below(e); card.classList.toggle("over-bot", b); card.classList.toggle("over-top", !b);
+    };
+    card.ondragleave = () => card.classList.remove("over-top", "over-bot");
+    card.ondrop = e => { e.preventDefault(); e.stopPropagation(); moveTag(dragId, t.id, below(e)); };
     const dot = el("i", "dot");
     dot.title = t.id === currentTag ? "Tracking this session (click to unselect)" : "Track this session with this group";
     dot.onclick = () => selectTag(t.id === currentTag ? "" : t.id);
@@ -530,14 +604,71 @@ function drawTags() {
     const tog = el("button", "ib", open ? "▾" : "▸"), rm = el("button", "ib", "×");
     tog.onclick = () => { open ? expanded.delete(t.id) : expanded.add(t.id); drawTags(); };
     rm.title = "Delete group"; confirmClick(rm, () => removeTag(t.id));
-    head.append(dot, nm);
+    head.append(grip, dot, nm);
     if (t.due) head.append(dueBadge(t.due));
     head.append(el("span", "cnt", t.todos.length ? `${nDone}/${t.todos.length}` : ""), tog, rm);
     card.append(head);
     if (t.todos.length) { const pr = el("div", "prog"), bar = el("i"); bar.style.width = (100 * nDone / t.todos.length) + "%"; pr.append(bar); card.append(pr); }
     if (open) card.append(tagBody(t, card));
-    box.append(card);
-  });
+    return card;
+}
+
+// drop zone for groups dragged into a folder (or out of all of them, folder = "")
+function dropZone(zone, folder) {
+  zone.ondragover = e => { if (dragKind !== "tag") return; e.preventDefault(); zone.classList.add("drop"); };
+  zone.ondragleave = () => zone.classList.remove("drop");
+  zone.ondrop = e => { e.preventDefault(); putInFolder(dragId, folder); };
+}
+function folderBlock(f) {
+  const box = el("div", "fold"), head = el("div", "fh"), mine = tags.filter(t => folderOf(t) === f.id);
+  const grip = el("span", "grip", "⠿"); grip.title = "Drag to reorder";
+  grip.onmousedown = () => { box.draggable = true; };
+  grip.onmouseup = () => { box.draggable = false; };
+  const below = e => { const r = box.getBoundingClientRect(); return e.clientY > r.top + r.height / 2; };
+  box.ondragstart = e => {
+    if (e.target !== box) return;
+    dragId = f.id; dragKind = "folder"; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", f.id); box.classList.add("dragging");
+  };
+  box.ondragend = e => { if (e.target === box) { endDrag(); drawTags(); } };
+  head.ondragover = e => {
+    if (dragKind === "folder" && dragId !== f.id) {
+      e.preventDefault(); const b = below(e); box.classList.toggle("over-bot", b); box.classList.toggle("over-top", !b);
+    } else if (dragKind === "tag") { e.preventDefault(); head.classList.add("drop"); }
+  };
+  head.ondragleave = () => { box.classList.remove("over-top", "over-bot"); head.classList.remove("drop"); };
+  head.ondrop = e => {
+    e.preventDefault();
+    if (dragKind === "folder") moveFolder(dragId, f.id, below(e)); else putInFolder(dragId, f.id);
+  };
+  const tog = el("button", "ib", f.collapsed ? "▸" : "▾"), rm = el("button", "ib", "×");
+  tog.onclick = () => { f.collapsed = !f.collapsed; saveFolders(); drawTags(); };
+  rm.title = "Delete folder (its groups are kept)"; confirmClick(rm, () => removeFolder(f.id));
+  const nm = inp("text", f.name, "fnm"); nm.placeholder = "Folder name"; nm.dataset.folder = f.id;
+  nm.oninput = () => { f.name = nm.value; saveFolders(); };
+  nm.onkeydown = e => { if (e.key === "Enter") nm.blur(); };
+  nm.onchange = () => { if (!nm.value.trim()) { nm.value = f.name = "Untitled"; saveFolders(); } };
+  head.append(grip, tog, nm);
+  if (f.collapsed && mine.length) {
+    const dots = el("span", "dots");
+    mine.slice(0, 6).forEach(t => { const d = el("i", "dot"); d.style.setProperty("--c", t.color); dots.append(d); });
+    head.append(dots);
+  }
+  head.append(el("span", "cnt", mine.length ? String(mine.length) : ""), rm);
+  box.append(head);
+  if (!f.collapsed) {
+    const body = el("div", "fb");
+    mine.forEach(t => body.append(tagCard(t)));
+    if (!mine.length) { const em = el("div", "fempty", "Drop groups here"); dropZone(em, f.id); body.append(em); }
+    box.append(body);
+  }
+  return box;
+}
+function drawTags() {
+  const box = $("tags"); box.innerHTML = "";
+  $("tagsEmpty").hidden = tags.length > 0 || folders.length > 0;
+  if (folders.length) { const lh = el("div", "lh", "No folder"); dropZone(lh, ""); box.append(lh); }
+  tags.filter(t => !folderOf(t)).forEach(t => box.append(tagCard(t)));
+  folders.forEach(f => box.append(folderBlock(f)));
   refreshAlert();
 }
 function drawPill() {
@@ -546,6 +677,7 @@ function drawPill() {
   $("tagpill").classList.toggle("none", !t);
   $("tagpillName").textContent = t ? t.name : "No group";
 }
+$("newFolder").onclick = addFolder;
 $("newTag").onkeydown = e => { if (e.key === "Enter") { addTag($("newTag").value); $("newTag").value = ""; } };
 $("tg").onclick = $("tagpill").onclick = () => $("tpanel").classList.toggle("open");
 $("tclose").onclick = () => $("tpanel").classList.remove("open");
