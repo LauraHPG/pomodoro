@@ -19,6 +19,8 @@ npm install
 npm start
 ```
 
+To get a standalone app, run `./build-app.sh` (outputs `dist-app/Pomodoro.app`; drag it to Applications). It is ad-hoc signed, so the first time open it with right-click → Open.
+
 Runs the same timer in an Electron window. When that window loses focus (or is minimized), a small always-on-top overlay appears bottom right, over other apps and full-screen spaces, with the time and a play/pause button. Drag it to move it; double-click the time to bring the main window back. It hides again when you return to the app.
 
 ## Use it
