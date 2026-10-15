@@ -21,7 +21,7 @@ function serve() {
   });
 }
 
-let main, overlay, bgOpacity = 0.6;
+let main, overlay, bgOpacity = 0.6, overlayOn = true;
 
 function createOverlay() {
   const { workArea } = screen.getPrimaryDisplay();
@@ -39,6 +39,7 @@ function createOverlay() {
 
 // show the overlay only when the main window is out of sight
 function syncOverlay() {
+  if (!overlayOn) { overlay.hide(); return; }
   const away = !main.isFocused() || main.isMinimized() || !main.isVisible();
   if (away) overlay.showInactive(); else overlay.hide();
 }
@@ -56,6 +57,7 @@ app.whenReady().then(async () => {
 
   ipcMain.on("state", (_e, s) => overlay.webContents.send("state", s));
   ipcMain.on("overlay-opacity", (_e, v) => { bgOpacity = v; overlay.webContents.send("opacity", v); });
+  ipcMain.on("overlay-enabled", (_e, v) => { overlayOn = v; syncOverlay(); });
   ipcMain.on("toggle", () => main.webContents.send("toggle"));
   ipcMain.on("show-main", () => { main.show(); main.focus(); });
 });
