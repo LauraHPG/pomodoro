@@ -38,6 +38,9 @@
   body.idle.running .chrome { opacity: 0; }
   body.idle.running { cursor: none; }
 
+  #skip { position: fixed; bottom: 52px; left: 50%; transform: translateX(-50%); background: none; border: 1px solid var(--line);
+    color: #a0a0a7; padding: 8px 18px; border-radius: 999px; cursor: pointer; font: inherit; font-size: 12px; letter-spacing: .15em; }
+  #skip:hover { color: #fff; border-color: #38383e; }
   #gear, #fs { position: fixed; top: 18px; right: 18px; width: 40px; height: 40px; display: grid; place-items: center;
     background: none; border: 0; color: #8e8e95; cursor: pointer; border-radius: 50%; transition: color .2s, background .2s; }
   #fs { right: auto; left: 18px; }
@@ -131,7 +134,8 @@
 <button id="fs" class="chrome" aria-label="Full screen">
   <svg viewBox="0 0 24 24"><path id="fsIcon" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
 </button>
-<div id="hint" class="chrome">space · start / pause &nbsp;&nbsp;·&nbsp;&nbsp; double-click · reset</div>
+<button id="skip" class="chrome" hidden>Skip break</button>
+<div id="hint" class="chrome">space · start / pause &nbsp;&nbsp;·&nbsp;&nbsp; double-click · reset &nbsp;&nbsp;·&nbsp;&nbsp; s · skip break</div>
 
 <aside id="panel">
   <header><span>Settings</span><button id="close" aria-label="Close">×</button></header>
@@ -230,6 +234,7 @@ function render() {
   $("sub").textContent = running ? (maxL ? `round ${loop} of ${maxL}` : `round ${loop}`)
     : (remaining === total && phase === "focus" && loop === 1 ? "tap to start" : "paused");
   $("bar").style.strokeDashoffset = C * p;
+  $("skip").hidden = phase !== "break";
   document.body.classList.toggle("break", phase === "break");
   document.body.classList.toggle("running", running);
   document.body.classList.toggle("paused", !running);
@@ -251,14 +256,15 @@ function step() {
   if (remaining <= 0) return next();
   render();
 }
-function next() {
-  beep();
+function next(silent) {
+  if (!silent) beep();
   const maxL = +$("loops").value;
   if (phase === "focus") { logFocus(true); phase = "break"; }
   else { if (maxL && loop >= maxL) { reset(); return; } loop++; phase = "focus"; }
   total = remaining = phaseLen();
   syncMusic(); render();
 }
+function skipBreak() { if (phase === "break") next(true); }
 function beep() {
   try {
     const ac = new (window.AudioContext || window.webkitAudioContext)();
@@ -274,10 +280,13 @@ function beep() {
 
 $("dial").onclick = () => running ? stop() : start();
 if (window.pomoBridge) pomoBridge.onToggle(() => running ? stop() : start());
+if (window.pomoBridge) pomoBridge.onSkip(skipBreak);
+$("skip").onclick = skipBreak;
 $("dial").ondblclick = reset;
 document.addEventListener("keydown", e => {
   if (e.target.tagName === "INPUT") return;
   if (e.code === "Space") { e.preventDefault(); $("dial").click(); }
+  if (e.key === "s" || e.key === "S") skipBreak();
   if (e.key === "Escape") $("panel").classList.remove("open");
 });
 const onSetting = () => { save(); if (!running) reset(); else render(); };

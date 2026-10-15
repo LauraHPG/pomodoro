@@ -11,19 +11,25 @@
   #l { font-size: 10px; font-weight: 500; letter-spacing: .3em; text-transform: uppercase; margin-top: 6px; }
   #b { -webkit-app-region: no-drag; width: 40px; height: 40px; border-radius: 50%; border: 1px solid #2a2a2f;
     background: none; color: #fff; cursor: pointer; display: grid; place-items: center; }
-  #b:hover { border-color: #666; }
+  #b:hover, #k:hover { border-color: #666; }
+  #k[hidden] { display: none; }
+  #k { -webkit-app-region: no-drag; width: 28px; height: 28px; border-radius: 50%; border: 1px solid #2a2a2f;
+    background: none; color: #bbb; cursor: pointer; display: grid; place-items: center; margin-left: -6px; }
 </style>
 <div ondblclick="pomoBridge.showMain()"><div id="c">25:00</div><div id="l">focus</div></div>
 <button id="b" aria-label="Start or pause"></button>
+<button id="k" aria-label="Skip break" title="Skip break" hidden><svg viewBox="0 0 24 24" width="12" height="12"><path d="M5 4.5v15l10-7.5zM17 4h3v16h-3z" fill="currentColor"/></svg></button>
 <script>
   const PLAY = '<path d="M7 4.5v15l13-7.5z" fill="currentColor"/>', PAUSE = '<path d="M7 4h4v16H7zM13 4h4v16h-4z" fill="currentColor"/>';
   const draw = s => {
     c.textContent = s.t; c.style.opacity = s.running ? 1 : .55;
     l.textContent = s.phase; l.style.color = s.phase === "focus" ? "#fff" : "#5fd9a0";
+    k.hidden = s.phase !== "break";
     b.innerHTML = `<svg viewBox="0 0 24 24" width="18" height="18">${s.running ? PAUSE : PLAY}</svg>`;
   };
   draw({ t: "25:00", phase: "focus", running: false });
   pomoBridge.onOpacity(v => document.body.style.setProperty("--bg", v));
   b.onclick = () => pomoBridge.toggle();
+  k.onclick = () => pomoBridge.skip();
   pomoBridge.onState(draw);
 </script>

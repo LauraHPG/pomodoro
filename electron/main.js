@@ -59,6 +59,7 @@ app.whenReady().then(async () => {
   ipcMain.on("overlay-opacity", (_e, v) => { bgOpacity = v; overlay.webContents.send("opacity", v); });
   ipcMain.on("overlay-enabled", (_e, v) => { overlayOn = v; syncOverlay(); });
   ipcMain.on("toggle", () => main.webContents.send("toggle"));
+  ipcMain.on("skip", () => main.webContents.send("skip"));
   ipcMain.on("show-main", () => { main.show(); main.focus(); });
 });
 
