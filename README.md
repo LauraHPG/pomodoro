@@ -17,6 +17,7 @@ Then open http://localhost:8000.
 - **Click the circle** or press **Space** to start/pause. **Double-click** to reset.
 - **⚙ (top right)** opens settings; click outside the panel or press Esc to close.
 - **⛶ (top left)** toggles full screen.
+- **▭ (next to full screen)** opens a small always-on-top overlay with the time and a play/pause button, so you can leave the tab and keep control. Chrome/Edge only (Document Picture-in-Picture); the button is hidden elsewhere.
 - **Loop:** set focus minutes, break minutes and number of loops (0 = endless).
 - **Sound:** paste a YouTube link to save it to your list (a `t=` start time is kept). Click a saved video to play it, × to remove it. Use the position slider to seek (not available on live streams).
 - **Video background:** toggle it on and adjust its opacity. Audio plays either way.
