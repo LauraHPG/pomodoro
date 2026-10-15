@@ -46,15 +46,17 @@
   #modal > div { width: min(420px, 100%); background: #0c0c0e; border: 1px solid var(--line); border-radius: 14px; padding: 22px; }
   #modal h3 { margin: 0 0 4px; font-size: 15px; font-weight: 500; }
   #modal p { margin: 0 0 14px; font-size: 12px; color: var(--dim); }
-  #modal textarea { width: 100%; height: 110px; resize: none; background: #000; color: var(--fg); border: 1px solid var(--line);
+  #modal textarea { display: block; width: 100%; height: 110px; resize: none; background: #000; color: var(--fg); border: 1px solid var(--line);
     border-radius: 10px; padding: 10px; font: inherit; font-size: 14px; outline: none; }
   #modal textarea:focus { border-color: #38383e; }
   #modal .btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
-  #modal button { background: none; border: 1px solid var(--line); color: #cfcfd4; padding: 8px 16px; border-radius: 10px; cursor: pointer; font: inherit; font-size: 13px; }
+  #modal button { min-width: 78px; background: none; border: 1px solid var(--line); color: #cfcfd4; padding: 8px 16px; border-radius: 10px; cursor: pointer; font: inherit; font-size: 13px; }
   #modal button:hover { color: #fff; border-color: #38383e; }
-  #noteView { min-height: 60px; white-space: pre-wrap; font-size: 14px; color: #ddd; line-height: 1.45; }
+  #noteView { height: 110px; padding: 10px; border: 1px solid transparent; overflow-y: auto; white-space: pre-wrap; font-size: 14px; color: #ddd; line-height: 1.45; }
   #noteView.empty { color: var(--dim); }
-  #modal #noteAsk p { margin: 14px 0 0; color: #cfcfd4; font-size: 13px; }
+  #modal #noteAsk { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; }
+  #modal #noteAsk p { margin: 0; color: #cfcfd4; font-size: 13px; }
+  #modal #noteAsk .btns { margin-top: 0; }
   #modal #noteSave, #modal #noteEdit, #modal #askSave { background: #f5f5f5; color: #000; border-color: #f5f5f5; }
   #log .row { cursor: pointer; display: block; }
   #log .row:hover b { color: #fff; }
@@ -169,8 +171,8 @@
       <button id="noteEdit" hidden>Edit</button><button id="noteSave">Save</button>
     </div>
     <div id="noteAsk" hidden>
-      <p>Save your changes to the note?</p>
-      <div class="btns"><button id="askKeep">Keep editing</button><button id="askDiscard">Discard</button><button id="askSave">Save</button></div>
+      <p>Save changes?</p>
+      <div class="btns"><button id="askKeep">Keep</button><button id="askDiscard">Discard</button><button id="askSave">Save</button></div>
     </div>
   </div>
 </div>
