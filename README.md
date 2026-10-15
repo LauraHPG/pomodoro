@@ -12,6 +12,15 @@ python3 -m http.server 8000
 
 Then open http://localhost:8000.
 
+## Desktop app (overlay outside the browser)
+
+```
+npm install
+npm start
+```
+
+Runs the same timer in an Electron window. When that window loses focus (or is minimized), a small always-on-top overlay appears bottom right, over other apps and full-screen spaces, with the time and a play/pause button. Drag it to move it; double-click the time to bring the main window back. It hides again when you return to the app.
+
 ## Use it
 
 - **Click the circle** or press **Space** to start/pause. **Double-click** to reset.

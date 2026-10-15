@@ -1,0 +1,61 @@
+const { app, BrowserWindow, ipcMain, screen } = require("electron");
+const http = require("http");
+const fs = require("fs");
+const path = require("path");
+
+app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");
+
+const ROOT = path.join(__dirname, "..");
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css" };
+
+// YouTube's player needs a real http origin, so serve index.html ourselves.
+function serve() {
+  return new Promise(resolve => {
+    const srv = http.createServer((req, res) => {
+      const f = req.url.split("?")[0] === "/" ? "index.html" : "";
+      if (!f) { res.writeHead(404).end(); return; }
+      res.writeHead(200, { "content-type": TYPES[path.extname(f)] });
+      fs.createReadStream(path.join(ROOT, f)).pipe(res);
+    });
+    srv.listen(0, "127.0.0.1", () => resolve(srv.address().port));
+  });
+}
+
+let main, overlay;
+
+function createOverlay() {
+  const { workArea } = screen.getPrimaryDisplay();
+  const w = 230, h = 92;
+  overlay = new BrowserWindow({
+    width: w, height: h, x: workArea.x + workArea.width - w - 16, y: workArea.y + workArea.height - h - 16,
+    frame: false, resizable: false, show: false, skipTaskbar: true, hasShadow: true, backgroundColor: "#000",
+    webPreferences: { preload: path.join(__dirname, "preload.js"), backgroundThrottling: false },
+  });
+  overlay.setAlwaysOnTop(true, "screen-saver");
+  overlay.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  overlay.loadFile(path.join(__dirname, "overlay.html"));
+}
+
+// show the overlay only when the main window is out of sight
+function syncOverlay() {
+  const away = !main.isFocused() || main.isMinimized() || !main.isVisible();
+  if (away) overlay.showInactive(); else overlay.hide();
+}
+
+app.whenReady().then(async () => {
+  const port = await serve();
+  main = new BrowserWindow({
+    width: 1100, height: 760, backgroundColor: "#000",
+    webPreferences: { preload: path.join(__dirname, "preload.js"), backgroundThrottling: false },
+  });
+  main.loadURL(`http://127.0.0.1:${port}/`);
+  createOverlay();
+  ["focus", "blur", "minimize", "restore", "show", "hide"].forEach(e => main.on(e, syncOverlay));
+  main.on("closed", () => app.quit());
+
+  ipcMain.on("state", (_e, s) => overlay.webContents.send("state", s));
+  ipcMain.on("toggle", () => main.webContents.send("toggle"));
+  ipcMain.on("show-main", () => { main.show(); main.focus(); });
+});
+
+app.on("window-all-closed", () => app.quit());

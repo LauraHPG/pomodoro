@@ -237,6 +237,7 @@ function render() {
   document.body.classList.toggle("paused", !running);
   document.title = running ? `${t} · ${phase}` : "Pomodoro";
   updatePip(t);
+  if (window.pomoBridge) pomoBridge.state({ t, phase, running });
 }
 
 // ---------- mini overlay (Document Picture-in-Picture) ----------
@@ -310,6 +311,7 @@ function beep() {
 }
 
 $("dial").onclick = () => running ? stop() : start();
+if (window.pomoBridge) pomoBridge.onToggle(() => running ? stop() : start());
 $("dial").ondblclick = reset;
 document.addEventListener("keydown", e => {
   if (e.target.tagName === "INPUT") return;

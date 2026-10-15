@@ -1,0 +1,8 @@
+const { contextBridge, ipcRenderer } = require("electron");
+contextBridge.exposeInMainWorld("pomoBridge", {
+  state: s => ipcRenderer.send("state", s),
+  toggle: () => ipcRenderer.send("toggle"),
+  showMain: () => ipcRenderer.send("show-main"),
+  onToggle: cb => ipcRenderer.on("toggle", cb),
+  onState: cb => ipcRenderer.on("state", (_e, s) => cb(s)),
+});
