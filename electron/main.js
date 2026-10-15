@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, screen } = require("electron");
+const { app, BrowserWindow, dialog, ipcMain, screen } = require("electron");
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
@@ -62,6 +62,27 @@ app.whenReady().then(async () => {
   });
   main.loadURL(`http://127.0.0.1:${port}/`);
   createOverlay();
+
+  // closing with a session in progress: ask whether to save it (the page reports its length, -1 = none)
+  let sessionMin = -1, closing = false, asking = false;
+  ipcMain.on("session-active", (_e, m) => { sessionMin = m; });
+  main.on("close", async e => {
+    if (closing || sessionMin < 0) return;
+    e.preventDefault();
+    if (asking) return;
+    asking = true;
+    const { response } = await dialog.showMessageBox(main, {
+      type: "question", buttons: ["Save", "Don't save", "Cancel"], defaultId: 0, cancelId: 2,
+      message: "Save the session in progress?",
+      detail: sessionMin ? `${sessionMin} min of focus so far.` : "Less than a minute of focus so far.",
+    });
+    asking = false;
+    if (response === 2) return;
+    try { await main.webContents.executeJavaScript(response === 0 ? "__saveSession()" : "__discardSession()"); }
+    catch (err) { console.error("session close failed", err); }
+    closing = true;
+    main.close();
+  });
   ["focus", "blur", "minimize", "restore", "show", "hide"].forEach(e => main.on(e, syncOverlay));
   main.on("closed", () => app.quit());
 

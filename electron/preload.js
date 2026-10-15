@@ -4,6 +4,7 @@ contextBridge.exposeInMainWorld("pomoBridge", {
   toggle: () => ipcRenderer.send("toggle"),
   loadData: () => ipcRenderer.sendSync("data-load"),
   saveData: (d, sync) => sync ? ipcRenderer.sendSync("data-save", d) : ipcRenderer.send("data-save", d),
+  sessionActive: m => ipcRenderer.send("session-active", m),
   skip: () => ipcRenderer.send("skip"),
   showMain: () => ipcRenderer.send("show-main"),
   overlayOpacity: v => ipcRenderer.send("overlay-opacity", v),

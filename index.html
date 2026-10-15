@@ -846,8 +846,18 @@ function render() {
   document.body.classList.toggle("running", running);
   document.body.classList.toggle("paused", !running);
   document.title = running ? `${t} · ${phase}` : "Pomodoro";
-  if (window.pomoBridge) pomoBridge.state({ t, phase, running });
+  if (window.pomoBridge) { pomoBridge.state({ t, phase, running }); reportSession(); }
 }
+// tell the desktop shell whether closing would lose a session (-1 = nothing to save, else minutes so far)
+let reported = null;
+function reportSession() {
+  const secs = session ? session.s + focusAcc : 0;
+  const m = secs >= 1 ? Math.round(secs / 60) : -1;
+  if (m !== reported) { reported = m; pomoBridge.sessionActive(m); }
+}
+// called by the shell after the user answers the close prompt
+window.__saveSession = () => { endSession(1); DB.flush(true); };
+window.__discardSession = () => { session = null; focusAcc = 0; snapshot(true); };
 
 function start() {
   if (running) return;
