@@ -43,6 +43,7 @@ function createOverlay() {
 
 // show the overlay only when the main window is out of sight
 function syncOverlay() {
+  if (!overlay || overlay.isDestroyed() || main.isDestroyed()) return;
   if (!overlayOn) { overlay.hide(); return; }
   const away = !main.isFocused() || main.isMinimized() || !main.isVisible();
   if (away) overlay.showInactive(); else overlay.hide();
@@ -86,13 +87,15 @@ app.whenReady().then(async () => {
   ["focus", "blur", "minimize", "restore", "show", "hide"].forEach(e => main.on(e, syncOverlay));
   main.on("closed", () => app.quit());
 
-  ipcMain.on("state", (_e, s) => overlay.webContents.send("state", s));
-  ipcMain.on("overlay-opacity", (_e, v) => { bgOpacity = v; overlay.webContents.send("opacity", v); });
-  ipcMain.on("overlay-protect", (_e, v) => overlay.setContentProtection(!!v));
+  // windows can be destroyed while IPC messages are still arriving (e.g. on quit)
+  const alive = w => w && !w.isDestroyed();
+  ipcMain.on("state", (_e, s) => { if (alive(overlay)) overlay.webContents.send("state", s); });
+  ipcMain.on("overlay-opacity", (_e, v) => { bgOpacity = v; if (alive(overlay)) overlay.webContents.send("opacity", v); });
+  ipcMain.on("overlay-protect", (_e, v) => { if (alive(overlay)) overlay.setContentProtection(!!v); });
   ipcMain.on("overlay-enabled", (_e, v) => { overlayOn = v; syncOverlay(); });
-  ipcMain.on("toggle", () => main.webContents.send("toggle"));
-  ipcMain.on("skip", () => main.webContents.send("skip"));
-  ipcMain.on("show-main", () => { main.show(); main.focus(); });
+  ipcMain.on("toggle", () => { if (alive(main)) main.webContents.send("toggle"); });
+  ipcMain.on("skip", () => { if (alive(main)) main.webContents.send("skip"); });
+  ipcMain.on("show-main", () => { if (alive(main)) { main.show(); main.focus(); } });
 });
 
 app.on("window-all-closed", () => app.quit());
