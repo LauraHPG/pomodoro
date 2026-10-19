@@ -265,7 +265,7 @@
     <div id="noteView"></div>
     <textarea id="note" placeholder="A short summary of this session…"></textarea>
     <div class="btns" id="noteBtns">
-      <button id="noteCancel" hidden>Cancel</button><button id="noteSkip">No note</button><button id="noteClose" hidden>Close</button>
+      <button id="noteCancel" hidden>Cancel</button><button id="noteDiscard" hidden>Don't save</button><button id="noteSkip">No note</button><button id="noteClose" hidden>Close</button>
       <button id="noteEdit" hidden>Edit</button><button id="noteSave">Save</button>
     </div>
     <div id="noteAsk" hidden>
@@ -710,10 +710,11 @@ function recoverSession() {
 }
 
 // natural end of the rounds: the session is over, so save it and ask
+let justEnded = null;   // record saved by the natural end, still open in the note dialog
 function endAndAsk() {
   const r = endSession();
   reset();
-  if (r) askNote(r);
+  if (r) { justEnded = r; askNote(r); }
 }
 // explicit "Finish session": ask first, so it can still be cancelled
 let finishing = false, wasRunning = false;
@@ -734,6 +735,7 @@ function showNoteUi(mode) {
   $("noteSkip").hidden = !!mode;
   $("noteCancel").hidden = !edit && !finishing;
   $("noteSave").hidden = view;
+  $("noteDiscard").hidden = view || edit || !(finishing || (justEnded && noteFor === justEnded));
   $("noteAsk").hidden = true; $("noteBtns").hidden = false;
   if (view) { const n = noteFor.note || ""; $("noteView").textContent = n || "No note"; $("noteView").classList.toggle("empty", !n); }
   if (!view) $("note").focus();
@@ -787,13 +789,14 @@ function askNote(r, finish, mode) {
   $("modal").hidden = false;
   showNoteUi(mode || null);
 }
-// action: "save" | "skip" (no note) | "cancel" (only while finishing: go back to the session)
+// action: "save" | "skip" (no note) | "discard" (drop the session) | "cancel" (only while finishing: go back to the session)
 function closeNote(action) {
   const note = $("note").value.trim();
   $("modal").hidden = true; viewMode = null;
   if (finishing) {
     finishing = false; noteFor = null;
     if (action === "cancel") { ticked.clear(); if (wasRunning) start(); return; }
+    if (action === "discard") { ticked.clear(); window.__discardSession(); reset(); return; }
     const r = endSession(1);
     reset();
     if (r && action === "save") r.note = note;
@@ -801,6 +804,12 @@ function closeNote(action) {
     if (r && (action === "save" || changed)) { saveSessions(); drawHistory(); }
     return;
   }
+  if (action === "discard" && noteFor && noteFor === justEnded) {
+    sessions = sessions.filter(x => x !== noteFor); saveSessions(); drawHistory();
+    ticked.clear(); noteFor = justEnded = null;
+    return;
+  }
+  justEnded = null;
   if (action === "save" && noteFor) noteFor.note = note;
   const changed = applyTicks(noteFor);
   if (noteFor && (action === "save" || changed)) { saveSessions(); drawHistory(); }
@@ -817,6 +826,7 @@ function dismissNote() {
 $("modal").onmousedown = e => { if (e.target === $("modal")) dismissNote(); };
 $("noteSave").onclick = () => closeNote("save");
 $("noteSkip").onclick = () => closeNote("skip");
+$("noteDiscard").onclick = () => closeNote("discard");
 $("noteClose").onclick = () => closeNote("skip");
 $("noteEdit").onclick = () => showNoteUi("edit");
 $("noteCancel").onclick = () => { if (viewMode === "edit") { $("note").value = noteFor.note || ""; showNoteUi("view"); } else closeNote("cancel"); };
