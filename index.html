@@ -58,30 +58,31 @@
   #modal #noteAsk p { margin: 0; color: #cfcfd4; font-size: 13px; }
   #modal #noteAsk .btns { margin-top: 0; }
   #modal #noteSave, #modal #noteEdit, #modal #askSave { background: #f5f5f5; color: #000; border-color: #f5f5f5; }
-  #log .row { cursor: pointer; display: block; }
+  #log .row { cursor: pointer; }
   #log .row:hover b { color: #fff; }
-  #log .row > div { display: flex; justify-content: space-between; align-items: center; gap: 8px; border: 0; padding: 0; }
-  #log .row > div b { margin-left: auto; }
+  #log .row > div { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   #log .row .ib { font-style: normal; opacity: 0; } #log .row:hover .ib, #log .row .ib.arm { opacity: 1; }
   #log .row p { margin: 4px 0 0; color: #85858c; font-size: 12px; white-space: pre-wrap; }
-  #gear, #fs, #tg { position: fixed; top: 18px; right: 18px; width: 40px; height: 40px; display: grid; place-items: center;
+  #gear, #fs, #tg, #hist { position: fixed; top: 18px; right: 18px; width: 40px; height: 40px; display: grid; place-items: center;
     background: none; border: 0; color: #8e8e95; cursor: pointer; border-radius: 50%; transition: color .2s, background .2s; }
   #fs { right: auto; left: 18px; }
   #tg { right: auto; left: 64px; }
-  #gear:hover, #fs:hover, #tg:hover { color: #bbb; background: #111; }
-  #gear svg, #fs svg, #tg svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  #hist { right: 64px; }
+  #gear:hover, #fs:hover, #tg:hover, #hist:hover { color: #bbb; background: #111; }
+  #gear svg, #fs svg, #tg svg, #hist svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
   #hint { position: fixed; bottom: 18px; width: 100%; text-align: center; font-size: 11px; letter-spacing: .12em; color: #85858c; }
 
-  #panel, #tpanel { position: fixed; top: 0; right: 0; width: 320px; max-width: 100%; height: 100%;
+  #panel, #tpanel, #hpanel { position: fixed; top: 0; right: 0; width: 320px; max-width: 100%; height: 100%;
     background: rgba(12,12,14,.88); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
     border-left: 1px solid var(--line); padding: 28px 24px; transform: translateX(100%);
     transition: transform .35s cubic-bezier(.2,.8,.2,1); overflow-y: auto; z-index: 5; }
   #tpanel { right: auto; left: 0; width: 400px; border-left: 0; border-right: 1px solid var(--line); transform: translateX(-100%); }
-  #panel.open, #tpanel.open { transform: none; }
-  #panel header, #tpanel header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-  #panel header span, #tpanel header span { font-size: 15px; font-weight: 500; }
-  #close, #tclose { background: none; border: 0; color: var(--dim); font-size: 22px; cursor: pointer; line-height: 1; }
-  #close:hover, #tclose:hover { color: #fff; }
+  #hpanel { width: 400px; }
+  #panel.open, #tpanel.open, #hpanel.open { transform: none; }
+  #panel header, #tpanel header, #hpanel header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  #panel header span, #tpanel header span, #hpanel header span { font-size: 15px; font-weight: 500; }
+  #close, #tclose, #hclose { background: none; border: 0; color: var(--dim); font-size: 22px; cursor: pointer; line-height: 1; }
+  #close:hover, #tclose:hover, #hclose:hover { color: #fff; }
   h2 { font-size: 10px; letter-spacing: .25em; text-transform: uppercase; color: var(--dim); margin: 28px 0 10px; font-weight: 500; }
 
   [hidden] { display: none !important; }
@@ -114,7 +115,7 @@
   .switch span::after { content: ""; position: absolute; width: 16px; height: 16px; left: 3px; top: 3px; border-radius: 50%; background: #fff; transition: .2s; }
   .switch input:checked + span { background: var(--accent); }
   .switch input:checked + span::after { transform: translateX(16px); }
-  #off { margin-top: 20px; width: 100%; background: none; border: 1px solid #1c1c20; color: var(--dim); padding: 10px;
+  #off { margin-top: 8px; width: 100%; background: none; border: 1px solid #1c1c20; color: var(--dim); padding: 10px;
     border-radius: 10px; cursor: pointer; font: inherit; font-size: 13px; }
   #off:hover { color: #fff; border-color: #38383e; }
 
@@ -122,18 +123,23 @@
   .vid span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .vid .rm { flex: none; color: #555; padding: 0 4px; font-size: 16px; line-height: 1; }
   .vid .rm:hover { color: #fff; }
-  #stats { font-size: 14px; color: #cfcfd4; padding: 6px 0 10px; }
-  #log { max-height: 200px; overflow-y: auto; font-size: 13px; color: #9a9aa0; }
-  #log div { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #151518; font-variant-numeric: tabular-nums; }
-  #log b { font-weight: 400; color: #ddd; }
-  #clear { margin-top: 12px; width: 100%; background: none; border: 1px solid #1c1c20; color: var(--dim); padding: 8px;
+  #stats { font-size: 13px; color: #cfcfd4; padding: 6px 0 14px; line-height: 1.6; border-bottom: 1px solid #151518; }
+  #log { font-size: 13px; color: #9a9aa0; }
+  #log .row { padding: 10px 0; border-bottom: 1px solid #151518; font-variant-numeric: tabular-nums; }
+  #log .day { margin: 18px 0 2px; font-size: 10px; letter-spacing: .25em; text-transform: uppercase; color: var(--dim); font-weight: 500; }
+  #log .day:first-child { margin-top: 10px; }
+  #log .day em { float: right; font-style: normal; letter-spacing: 0; text-transform: none; }
+  #log b { font-weight: 400; color: #ddd; flex: none; }
+  #log .row > div > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #logEmpty { font-size: 12px; color: #55555c; padding: 14px 0; }
+  #clear { margin-top: 16px; width: 100%; background: none; border: 1px solid #1c1c20; color: var(--dim); padding: 8px;
     border-radius: 10px; cursor: pointer; font: inherit; font-size: 13px; }
   #clear:hover { color: #fff; border-color: #38383e; }
   #yt { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity .4s; }
   #yt iframe { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
     width: max(100vw, 177.78vh); height: max(100vh, 56.25vw); border: 0; }
   main { z-index: 1; }
-  #gear, #fs, #tg, #tagpill, #hint, #actions { z-index: 1; }
+  #gear, #fs, #tg, #hist, #tagpill, #hint, #actions { z-index: 1; }
 
   /* groups and to-do lists */
   .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--c, #444); flex: none; }
@@ -252,6 +258,9 @@
 <button id="fs" class="chrome" aria-label="Full screen">
   <svg viewBox="0 0 24 24"><path id="fsIcon" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
 </button>
+<button id="hist" class="chrome" aria-label="Focus history" title="Focus history">
+  <svg viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5"/><path d="M3.5 3.5v5h5M12 7.5V12l3 2"/></svg>
+</button>
 <div id="actions" class="chrome">
   <button id="skip" hidden>Skip break</button>
   <button id="finish" hidden>Finish session</button>
@@ -283,10 +292,17 @@
   <p id="tagsEmpty" hidden>Create groups for your general tasks, give each one a color and a to-do list, and gather them in folders. Pick one to track the session with it, and tick off tasks when a pomodoro ends.</p>
 </aside>
 
+<aside id="hpanel">
+  <header><span>History</span><button id="hclose" aria-label="Close">×</button></header>
+  <div id="stats"></div>
+  <div id="log"></div>
+  <button id="clear">Clear history</button>
+</aside>
+
 <aside id="panel">
   <header><span>Settings</span><button id="close" aria-label="Close">×</button></header>
 
-  <h2>Loop</h2>
+  <h2>Timer</h2>
   <div class="field">Focus (min)
     <div class="stepper"><button data-for="work" data-d="-1">−</button><input type="number" id="work" min="1" value="25"><button data-for="work" data-d="1">+</button></div></div>
   <div class="field">Break (min)
@@ -297,20 +313,21 @@
   <h2>Sound · audio only</h2>
   <div id="vids"></div>
   <input type="text" id="custom" placeholder="Paste a YouTube link to save it…">
-  <div class="field" style="margin-top:12px">Position <input type="range" id="seek" min="0" max="0" value="0" disabled></div>
-  <div class="field">Volume <input type="range" id="vol" min="0" max="100" value="60"></div>
-  <div class="field">Video background <label class="switch"><input type="checkbox" id="bgOn"><span></span></label></div>
-  <div class="field">Video opacity <input type="range" id="bgOp" min="0" max="100" value="35"></div>
-  <div class="field" id="ovOnRow" hidden>Mini window <label class="switch"><input type="checkbox" id="ovOn" checked><span></span></label></div>
-  <div class="field" id="ovHideRow" hidden>Hide mini window in captures <label class="switch"><input type="checkbox" id="ovHide" checked><span></span></label></div>
-  <div class="field" id="ovRow" hidden>Mini window opacity <input type="range" id="ovOp" min="10" max="100" value="60"></div>
-  <div class="field">Play during breaks <label class="switch"><input type="checkbox" id="musicBreak"><span></span></label></div>
   <button id="off">No sound</button>
+  <div class="field" style="margin-top:12px">Volume <input type="range" id="vol" min="0" max="100" value="60"></div>
+  <div class="field">Position <input type="range" id="seek" min="0" max="0" value="0" disabled></div>
+  <div class="field">Play during breaks <label class="switch"><input type="checkbox" id="musicBreak"><span></span></label></div>
 
-  <h2>Focus history</h2>
-  <div id="stats"></div>
-  <div id="log"></div>
-  <button id="clear">Clear history</button>
+  <h2>Video background</h2>
+  <div class="field">Show video <label class="switch"><input type="checkbox" id="bgOn"><span></span></label></div>
+  <div class="field">Opacity <input type="range" id="bgOp" min="0" max="100" value="35"></div>
+
+  <div id="ovSec" hidden>
+    <h2>Mini window</h2>
+    <div class="field">Show mini window <label class="switch"><input type="checkbox" id="ovOn" checked><span></span></label></div>
+    <div class="field">Opacity <input type="range" id="ovOp" min="10" max="100" value="60"></div>
+    <div class="field">Hide in captures <label class="switch"><input type="checkbox" id="ovHide" checked><span></span></label></div>
+  </div>
 </aside>
 
 <div id="yt"><div id="player"></div></div>
@@ -381,16 +398,28 @@ function logFocus(done, min = 60) {
 const mins = sec => Math.round(sec / 60);
 function drawHistory() {
   const day = new Date().toDateString();
-  const today = sessions.filter(h => new Date(h.t0).toDateString() === day);
   const sum = a => a.reduce((n, h) => n + h.s, 0);
-  $("stats").textContent = `Today: ${mins(sum(today))} min · ${today.length} session${today.length === 1 ? "" : "s"}  —  Total: ${mins(sum(sessions))} min`;
+  const today = sessions.filter(h => new Date(h.t0).toDateString() === day);
+  $("stats").textContent = `Today: ${mins(sum(today))} min · ${today.length} session${today.length === 1 ? "" : "s"}\nTotal: ${mins(sum(sessions))} min · ${sessions.length} session${sessions.length === 1 ? "" : "s"}`;
+  $("stats").style.whiteSpace = "pre-line";
   $("log").innerHTML = "";
-  sessions.slice(-50).reverse().forEach(r => {
-    const d = document.createElement("div"), when = new Date(r.t0);
-    d.className = "row"; d.title = "Click to edit the note";
+  $("clear").hidden = !sessions.length;
+  if (!sessions.length) { $("log").append(el("div", "", "No sessions yet")); $("log").lastChild.id = "logEmpty"; return; }
+  let cur = "";
+  sessions.slice().reverse().forEach(r => {
+    const when = new Date(r.t0), key = when.toDateString();
+    if (key !== cur) {
+      cur = key;
+      const dayRows = sessions.filter(x => new Date(x.t0).toDateString() === key);
+      const h = el("div", "day", key === day ? "Today" : when.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" }));
+      h.append(el("em", "", mins(sum(dayRows)) + " min"));
+      $("log").append(h);
+    }
+    const d = el("div", "row");
+    d.title = "Click to view or edit the note";
     d.innerHTML = "<div><span></span><b></b><em class='ib' title='Delete session'>×</em></div><p></p><p class='dn'></p>";
-    d.querySelector("span").textContent = when.toLocaleDateString([], { day: "numeric", month: "short" }) + " " +
-      when.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) + ` · ${r.n} pomodoro${r.n === 1 ? "" : "s"}` + (r.tag ? ` · ${r.tag}` : "");
+    d.querySelector("span").textContent = when.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) +
+      ` · ${r.n} pomodoro${r.n === 1 ? "" : "s"}` + (r.tag ? ` · ${r.tag}` : "");
     d.querySelector("b").textContent = mins(r.s) + " min";
     d.querySelector("p").textContent = r.note || "";
     d.querySelector("p").hidden = !r.note;
@@ -400,7 +429,7 @@ function drawHistory() {
     $("log").appendChild(d);
   });
 }
-$("clear").onclick = () => { sessions = []; saveSessions(); drawHistory(); };
+confirmClick($("clear"), () => { sessions = []; saveSessions(); drawHistory(); });
 
 // ---------- groups & to-do lists ----------
 // tags: [{ id, name, color, due, todos: [{ id, text, due, done, doneAt }] }]; due is "YYYY-MM-DD" or ""
@@ -677,7 +706,9 @@ function drawPill() {
 }
 $("newFolder").onclick = addFolder;
 $("newTag").onkeydown = e => { if (e.key === "Enter") { addTag($("newTag").value); $("newTag").value = ""; } };
-$("tg").onclick = $("tagpill").onclick = () => $("tpanel").classList.toggle("open");
+$("tg").onclick = $("tagpill").onclick = () => { $("hpanel").classList.remove("open"); $("tpanel").classList.toggle("open"); };
+$("hist").onclick = () => $("hpanel").classList.toggle("open");
+$("hclose").onclick = () => $("hpanel").classList.remove("open");
 $("tclose").onclick = () => $("tpanel").classList.remove("open");
 
 // ---------- sessions ----------
@@ -918,7 +949,7 @@ document.addEventListener("keydown", e => {
   if (e.code === "Space") { e.preventDefault(); $("dial").click(); }
   if (e.key === "s" || e.key === "S") skipBreak();
   if (e.key === "f" || e.key === "F") finishSession();
-  if (e.key === "Escape") { $("panel").classList.remove("open"); $("tpanel").classList.remove("open"); }
+  if (e.key === "Escape") { $("panel").classList.remove("open"); $("tpanel").classList.remove("open"); $("hpanel").classList.remove("open"); }
 });
 const onSetting = () => { save(); if (!running) reset(); else render(); };
 for (const k of ["work", "rest", "loops"]) $(k).onchange = onSetting;
@@ -930,7 +961,7 @@ document.querySelectorAll(".stepper button").forEach(b => b.onclick = () => {
 // hide chrome while running and the mouse is still
 let idleT;
 const wake = () => { document.body.classList.remove("idle"); clearTimeout(idleT);
-  idleT = setTimeout(() => { if (!$("panel").classList.contains("open") && !$("tpanel").classList.contains("open")) document.body.classList.add("idle"); }, 3000); };
+  idleT = setTimeout(() => { if (!document.querySelector("#panel.open, #tpanel.open, #hpanel.open")) document.body.classList.add("idle"); }, 3000); };
 ["mousemove", "mousedown", "keydown", "touchstart"].forEach(e => addEventListener(e, wake));
 wake();
 
@@ -1011,7 +1042,7 @@ function applyBg() {
 $("bgOn").onchange = () => { save(); applyBg(); };
 $("bgOp").oninput = () => { save(); applyBg(); };
 if (window.pomoBridge) {
-  $("ovRow").hidden = $("ovOnRow").hidden = $("ovHideRow").hidden = false;
+  $("ovSec").hidden = false;
   const syncOvHide = () => pomoBridge.overlayProtect($("ovHide").checked);
   $("ovHide").onchange = () => { save(); syncOvHide(); };
   syncOvHide();
@@ -1035,6 +1066,7 @@ $("gear").onclick = () => $("panel").classList.toggle("open");
 document.addEventListener("pointerdown", e => {
   if (!e.target.closest("#panel, #gear")) $("panel").classList.remove("open");
   if (!e.target.closest("#tpanel, #tg, #tagpill")) $("tpanel").classList.remove("open");
+  if (!e.target.closest("#hpanel, #hist, #modal")) $("hpanel").classList.remove("open");
 });
 $("close").onclick = () => $("panel").classList.remove("open");
 
