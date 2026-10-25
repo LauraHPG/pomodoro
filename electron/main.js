@@ -62,6 +62,8 @@ app.whenReady().then(async () => {
     webPreferences: { preload: path.join(__dirname, "preload.js"), backgroundThrottling: false },
   });
   main.loadURL(`http://127.0.0.1:${port}/`);
+  // come up in front of whatever app was active when launched
+  main.once("ready-to-show", () => { main.show(); app.focus({ steal: true }); main.focus(); });
   createOverlay();
 
   // closing with a session in progress: ask whether to save it (the page reports its length, -1 = none)
